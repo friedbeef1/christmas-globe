@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#061729"><meta name="description" content="Gather Christmas wishes from friends and family, one ornament at a time, in a snow globe that opens on Christmas Day."><title>Christmas Globe</title>
+<meta property="og:title" content="Christmas Globe">
+<meta property="og:description" content="Make someone a Christmas tree filled with wishes from their favourite people. Each ornament opens into a note on Christmas Day.">
+<style>
+/*fonts*/
+*{box-sizing:border-box}html,body{margin:0;background:#061526;color:#fff6e3;font:16px Sans,sans-serif;overflow:hidden;height:100%;-webkit-tap-highlight-color:transparent}
+:root{--g:#ffda94;--soft:#e6edf2;--size:min(97vw,70dvh);--cy:51.5dvh;--pad:clamp(16px,3vw,55px)}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:0;background:none;border:none;touch-action:manipulation;transition:background .2s,box-shadow .2s,color .2s,transform .2s}button:focus-visible,a:focus-visible{outline:3px solid #eaa74f;outline-offset:3px}
+button:active{transform:scale(.96)}button:disabled{opacity:.45;cursor:default}
+svg{width:21px;height:21px;fill:none;stroke:currentcolor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{position:relative;height:100dvh;isolation:isolate;user-select:none;overflow:hidden}
+#land,#flakes{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+#land{background:radial-gradient(ellipse at 50% 60%,#48728a 0%,#10344e 46%,#06152b 86%,#040f20)}
+header{position:absolute;z-index:3;left:var(--pad);right:var(--pad);top:max(22px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px;font:500 26px Fir;letter-spacing:-.7px}.brand svg{color:var(--g);height:35px;width:35px;stroke-width:1.25}
+.tools{display:flex;gap:12px}.circle{height:46px;width:46px;border-radius:50%;border:1px solid #ffffff42;background:#0e243d85;backdrop-filter:blur(12px)}
+@media(hover:hover){.circle:hover,.pill:hover{background:#304862bd;border-color:var(--g);color:var(--g)}.circle:hover{transform:scale(1.05)}}
+.circle[aria-pressed=true]{color:#ffda94;border-color:#ffda9499;background:#a276362e}
+#title{position:absolute;bottom:calc(100% - var(--cy) + var(--size) * .51);left:0;right:0;pointer-events:none;text-align:center;z-index:2;text-shadow:0 3px 24px #071628}
+h1{font:500 clamp(34px,min(4.8vw,6.7dvh),88px)/1.12 Fir;letter-spacing:-.04em;margin:0}h1 em{font:1.13em/1 Script;color:#ffde9e;letter-spacing:.005em;padding:0 .13em 0 .04em}
+.eyebrow{display:flex;align-items:center;justify-content:center;gap:13px;color:var(--g);letter-spacing:.26em;text-transform:uppercase;font-size:11px;font-weight:600;margin:0 0 9px}
+.eyebrow:before,.eyebrow:after{content:"";width:48px;height:1px;background:linear-gradient(90deg,transparent,#ffdc9699)}.eyebrow:after{transform:scaleX(-1)}
+#stage{position:absolute;top:var(--cy);left:50%;width:var(--size);height:var(--size);transform:translate(-50%,-50%);touch-action:none;cursor:grab;isolation:isolate}
+#stage:active{cursor:grabbing}#stage canvas{display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#stage:before{content:'';position:absolute;bottom:-1%;height:12%;width:94%;left:3%;background:radial-gradient(ellipse,#010712df 0%,#0107127a 42%,transparent 70%);pointer-events:none}
+#stage .hit{position:absolute;left:0;top:0;will-change:transform;border-radius:50%;touch-action:none}
+.hit:focus-visible{outline-color:var(--g)}
+.turn{position:absolute;top:calc(var(--size)*-.504 - 25px);width:50px;height:50px}
+#prev{right:calc(50% + var(--size)*.55)}#next{left:calc(50% + var(--size)*.55)}
+footer{position:absolute;top:calc(var(--cy) + var(--size)*.504);width:100%;display:flex;flex-direction:column;align-items:center;gap:13px;text-shadow:0 1px 7px #020e1b}
+#hint{font-size:15px;font-weight:450;letter-spacing:.005em;display:flex;gap:10px;align-items:center}#hint svg{width:22px;color:#ffdb96}
+.pill{border-radius:40px;padding:0 21px;min-height:45px;background:#0a233bbd;color:#fff6e3;border:1px solid #ebd8af6b;font-size:14px;font-weight:500}.pill svg{color:var(--g);width:18px}
+#toast{margin:auto;position:absolute;z-index:5;left:0;right:0;bottom:4%;width:fit-content;max-width:90vw;padding:12px 20px;border-radius:24px;background:#11263a;color:white;text-align:center;box-shadow:0 3px 20px #0006}
+dialog{border:0;padding:0;background:#fff9ed;color:#163333;width:min(425px,92vw);max-height:92dvh;border-radius:24px;box-shadow:0 18px 80px #0007;overscroll-behavior:contain}
+dialog::backdrop{background:#030d20a8;backdrop-filter:blur(9px)}dialog[open]{animation:arrive .47s cubic-bezier(.22,1,.36,1)}
+@keyframes arrive{from{transform:translateY(24px) scale(.85);opacity:0}}
+.inside{padding:34px 30px 27px;text-align:center;background:radial-gradient(ellipse at 50% 20%,#fffef7,#fff7e6);min-height:200px}
+.close{position:absolute;z-index:2;right:12px;top:12px;width:44px;height:44px;background:#fcf5e8f0;border-radius:50%;color:#133c38}
+.inside .eyebrow{color:#95602a;margin:7px 0 12px;font-size:10px}.inside .eyebrow:before,.inside .eyebrow:after{background:linear-gradient(90deg,transparent,#9d6e39)}
+h2{font:500 37px/1.03 Fir;margin:0 12px 16px;letter-spacing:-.04em}
+.inside p{line-height:1.5;font-size:15px;margin:14px 0}.inside .letter{font:500 23px/1.23 Fir;margin:20px 0 12px}.signature{font:36px Script;color:#923727;margin:8px 0 18px}
+.photo{width:100%;display:block;aspect-ratio:1.6;object-fit:cover;border:6px solid white;box-shadow:0 3px 15px #55331129;transform:rotate(-1.5deg);margin:4px auto 24px}
+.primary,.secondary{font-size:15px;font-weight:600;min-height:46px;padding:0 22px;border-radius:33px;background:#12433d;color:#fff9ec}
+.primary:hover{background:#246154}.secondary{background:none;color:#204945;border:1px solid #aeada0}.secondary:hover,.row:hover,.close:hover{background:#efe3cb}
+.row{width:100%;padding:10px 6px;min-height:56px;border-top:1px solid #17333322;justify-content:start;text-align:left;gap:12px;font-weight:600}
+.row span{margin-left:auto;font-size:13px;font-weight:400}.token{height:30px;width:30px;border-radius:50%;background:radial-gradient(circle at 32% 21%,#fff9,transparent 22%),radial-gradient(circle at 38% 32%,var(--color),#0007);display:grid;place-items:center;color:white;font-size:16px;box-shadow:0 1px 3px #0003}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:16px 0 4px}
+.inside hr{border:0;border-top:1px solid #17333323;margin:20px 0}.inside small{display:block;font-size:12px;line-height:1.5;margin-top:14px;color:#506560}.inside a{color:#18524b}
+label{display:flex;align-items:center;text-align:left;gap:10px;font-size:15px;margin:12px 0}input{width:21px;height:21px;accent-color:#12433d}textarea{resize:vertical;width:100%;padding:13px;border-radius:12px;border:1px solid #9b9e91;background:#ffffffb8}
+[hidden]{display:none!important}
+@media(max-aspect-ratio:1/1){:root{--size:min(98vw,65dvh);--cy:51.5dvh}header{top:max(15px,env(safe-area-inset-top))}.brand{font-size:23px;gap:7px}.brand svg{width:29px}.tools{gap:8px}.circle{width:44px;height:44px}h1{font-size:min(8.3vw,5.6dvh)}#title{bottom:calc(100% - var(--cy) + var(--size)*.53)}.eyebrow{font-size:10px}
+footer{gap:15px;top:calc(var(--cy) + var(--size)*.52)}#hint{font-size:14px}
+.turn{position:static;flex:none}
+}
+@media(max-aspect-ratio:3/5){#title{bottom:calc(100% - var(--cy) + var(--size)*.55)}h1{font-size:min(10vw,5.2dvh);line-height:1.12}h1 em{display:block;margin-top:4px;font-size:1.35em}footer{top:calc(var(--cy) + var(--size)*.56);gap:20px}}
+@media(max-height:700px){:root{--size:min(97vw,62dvh);--cy:51dvh}header{top:8px}.eyebrow{margin-bottom:4px}#hint{font-size:13px}footer{gap:9px}}
+@media(max-height:550px) and (orientation:landscape){:root{--size:84dvh;--cy:53dvh}#stage,#title{left:28%}#title,footer{left:54%;right:2%;width:auto;bottom:auto;top:32%}h1{font-size:5.8dvh}h1 em{display:block;margin:8px}footer{top:65%}.turn{display:none}.eyebrow{font-size:9px}.brand{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+
+#stage{transition:opacity .35s,filter .35s}
+#stage .hit{cursor:pointer}
+@media(min-aspect-ratio:1/1) and (max-aspect-ratio:5/4){:root{--size:64dvh}h1{font-size:5.2dvh}#title{bottom:calc(100% - var(--cy) + var(--size)*.516)}}
+@media(max-aspect-ratio:1/1) and (min-aspect-ratio:1/2) and (max-width:540px){
+  #title .eyebrow{display:none}
+  #title{bottom:calc(100% - var(--cy) + var(--size)*.525)}
+  h1{font-size:min(8.1vw,5.4dvh)}
+  h1 em{display:inline;font-size:1.17em}
+  footer{top:calc(var(--cy) + var(--size)*.525);gap:12px}
+}
+@media(max-aspect-ratio:1/1) and (min-aspect-ratio:1/2) and (max-height:755px){:root{--size:min(98vw,61dvh);--cy:51dvh}header{top:10px}}
+@media(max-width:540px) and (min-aspect-ratio:1/2) and (max-aspect-ratio:3/5) and (min-height:640px){
+  #title .eyebrow{display:flex}h1{font-size:min(8.85vw,5dvh)}
+}
+@media(max-width:365px){.brand{font-size:20px;gap:5px}.brand svg{width:25px}.tools{gap:5px}.pill{font-size:13px}.inside{padding-inline:18px}}
+@media(max-height:735px){.inside{padding:24px 22px 18px}.inside .letter{font-size:20px;margin:14px 0 7px}.photo{max-height:30dvh;margin-bottom:13px}.signature{font-size:30px;margin:6px 0 12px}.inside .eyebrow{font-size:9px;gap:6px}.inside .eyebrow:before,.inside .eyebrow:after{width:20px}h2{font-size:31px;margin:0 17px 13px}}
+@media(max-height:600px) and (orientation:landscape){.turn{display:none}:root{--size:81dvh;--cy:55dvh}#stage{left:27%}#title,footer{left:54%;right:2%;width:auto;bottom:auto;top:29%}h1{font-size:6.1dvh}h1 em{display:block;margin-top:5px}footer{top:64%}.brand{font-size:20px}#hint{font-size:12px;gap:5px}#hint svg{display:none}.tools{gap:5px}}
+@media(max-height:510px) and (max-aspect-ratio:1/1){#title .eyebrow{display:none}:root{--size:53dvh}.brand{font-size:18px}#title{bottom:calc(100% - var(--cy) + var(--size)*.52)}h1{font-size:5dvh}h1 em{display:inline}footer{gap:5px}}
+
+@media (max-height:600px) and (orientation:landscape) and (max-aspect-ratio:7/5){:root{--size:56vw}#title,footer{left:56%}.brand{font-size:19px}h1{font-size:4.6vw}#title{top:28%}.eyebrow{font-size:9px;gap:3px}.eyebrow:before,.eyebrow:after{width:15px}}
+@media (max-width:540px) and (max-aspect-ratio:1/1) and (min-aspect-ratio:3/5) and (min-height:760px){#title .eyebrow{display:flex}}
+@media(prefers-reduced-motion:no-preference){
+main:not(.static) #stage{animation:rise 1.2s cubic-bezier(.22,.72,.2,1) backwards}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,-47%) scale(.90);filter:brightness(.56)}100%{opacity:1;transform:translate(-50%,-50%) scale(1);filter:brightness(1)}}
+}
+/*giftcss*/
+</style>
+<noscript>Open this page in a browser with JavaScript enabled to see your Christmas Globe.</noscript>
+<main class="wrapped">
+<div id="cardStars" aria-hidden="true"><!--cardStars--></div>
+<canvas id="land"></canvas><canvas id="flakes"></canvas>
+<header><div class="brand"><svg viewBox="0 0 32 32" id="flake"></svg>Christmas Globe</div>
+<div class="tools"><button id="shareApp" hidden class="circle" aria-label="Share Christmas Globe" title="Share Christmas Globe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg></button><button id="snow" class="circle" aria-label="Shake the snow globe" title="Shake the snow globe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M9 4l3 3 3-3M9 20l3-3 3 3M2.5 6.5l19 11M3 10l4.5-.6L6 5m12 14-1.5-4.4 4.5-.6M2.5 17.5l19-11M3 14l4.5.6L6 19M18 5l-1.5 4.4 4.5.6"/></svg></button><button id="sound" class="circle" aria-label="Play music" aria-pressed="false" title="Music"></button><button id="help" class="circle" aria-label="Help and settings" title="Help and settings"></button></div></header>
+<div id="title"><div class="eyebrow">Christmas Globe</div><h1>Merry Christmas, <em>James</em></h1></div>
+<div id="stage" aria-label="Christmas tree with six ornaments" role="group"></div>
+<footer><div id="hint"></div>
+ <div class="treeActions">
+  <button class="circle turn" id="prev" aria-label="Turn left"></button>
+  <button id="album" class="pill" aria-label="View all memories"></button>
+  <button class="circle turn" id="next" aria-label="Turn right"></button>
+ </div>
+  <button id="sendNext" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 6.5 9H9l-5 5h3l-4 5h18l-4-5h3l-5-5h2.5Z M12 19v3"/></svg><span>Send your own tree</span></button>
+</footer>
+<section id="wrap" hidden></section><section id="portal" hidden></section><div id="toast" role="status" hidden></div>
+</main>
+<dialog id="sheet" aria-labelledby="heading"><button class="close" aria-label="Close"></button><div class="inside" id="content"></div></dialog>
+<template id="score">/*playlist*/</template>
+<script>/*script*/</script>
+</html>

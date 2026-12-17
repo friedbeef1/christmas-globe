@@ -1,0 +1,792 @@
+import {openReport} from './report.js'
+import {offerThanks} from './thanks.js'
+import {templates,illustrated,appearance,useGiftReveal} from './tree.js'
+import {design} from './ornaments.mjs'
+import {bauble} from './baubles.js'
+import {groupLine,yearOf,share} from './cards.js'
+import {capacity,fill,label} from './wishes.cjs'
+import {detector,twist} from './snow.cjs'
+import {route,site,native,go,esc,sourceLink} from './portal.js'
+import {wrap} from './reveal.js'
+import {build} from './world.js'
+import {land} from './land.js'
+const $=id=>document.getElementById(id),stage=$('stage'),dlg=$('sheet'),body=$('content')
+const icons={sound:'M9 18V5l11-2v13M9 18a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M20 16a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0',help:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0 M9 9a3 3 0 1 1 4.3 2.7Q12 12.5 12 14 M12 17v.25',close:'M6 6l12 12M6 18 18 6',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',mail:'M3 5h18v14H3zM3 6l9 7 9-7',turn:'M4 9c-5 4 2 7 9 7h6M16 13l3.5 3-3.5 3M8 7c10-1 15 2 13 5',done:'M4 13l5 5L20 6'}
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'
+for(let k of ['sound','help','prev','next'])$(k).innerHTML=icon(k)
+dlg.querySelector('.close').innerHTML=icon('close')
+$('flake').innerHTML=Array.from({length:6},(_,i)=>'<path transform="rotate('+i*60+' 16 16)" d="M16 16V1m-4 4 4 4 4-4m-7 6 3 3 3-3"/>').join('')
+let items=[],slots=[],dim=new Set(),gift,scope='',unwrapped=false,disposeWrap
+const main=document.querySelector('main')
+function noteKey(i){return gift?.notes[i]?.ref??i}
+let preview
+const sampleGroup='Our Little Circle'
+function start(g,first){
+ $('portal').hidden=true
+ if(!preview)$('portal').replaceChildren()
+ if(g&&yearOf(g))g.year=yearOf(g)
+ gift=g;scope=g?.uid||'example'
+ setOrnaments(g)
+ const who=g?.name||'James'
+ $('title').querySelector('em').textContent=who
+ if(who.length>12){$('title').querySelector('em').textContent=who.slice(0,12)+'…';$('title').querySelector('em').title=who}
+ $('title').querySelector('.eyebrow').textContent=preview?'Tree preview':g?(g.practice?'Practice tree':'Your Christmas keepsake'):'Sample tree'
+ stage.setAttribute('aria-label','Christmas tree with glowing wishes'+(g?.group?' · '+g.group:''))
+ showGift(who,first)
+ if(g?.sampleThanks)$('wrap').querySelector('.dedication').textContent='Sample tree for'
+ if(!g&&site)$('wrap').querySelector('.dedication').textContent='Sample tree for'
+}
+function setOrnaments(g){
+ items=g?g.notes.map((n,i)=>{
+ const shape=appearance(i,g.notes.length,n.ornament)
+ if(preview)return shape
+ return {...shape,from:esc(n.from),type:esc(n.type),text:esc(n.text),photo:n.photo||undefined,sign:esc(n.from)}
+ }):templates.map((item,i)=>illustrated(item,['heart','cabin','cocoa','moon','mitten','tree'][i]))
+ const seen=new Set(preview?[]:get('read',[]))
+ read=new Set(items.flatMap((item,i)=>seen.has(noteKey(i))?[i]:[]));finish=items.length&&read.size===items.length?6:0
+ hits.forEach(b=>b.remove());hits=[]
+ if(render){render.dispose();render=null}
+ stage.replaceChildren();slots=initialSlots();setup();updateTree(slots);zoomButtons.hidden=!render
+}
+function showGift(who=gift?.name||'James',first){
+ idleSpin=0
+ if(items.length<=2)angle=to=0
+ centreView(true);render?.calm();snowMotion.clear()
+ unwrapped=false;stage.inert=true;dirty=true;opening=false;zoom=0;sel=-1;hover=-1;drag=null;to=angle
+ status()
+ startMusic()
+ disposeWrap?.();disposeWrap=wrap(who,()=>reduce,()=>{unwrapped=true;stage.inert=false;lastTouch=performance.now();dirty=true;delete main.dataset.busy;restart();if(preview)$('album').focus({preventScroll:true});stir(.69,1,-.12,0);startMotion(false);startMusic()},first,()=>{startMusic();startMotion(true)},gift?gift.group:sampleGroup)
+}
+let read=new Set(),memory={},reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+function storeFor(k){return k==='read'&&gift?.practice?sessionStorage:localStorage}
+function get(k,f){try{return JSON.parse(storeFor(k).getItem('globe-2-'+(k==='read'?scope:'prefs')+k)??'null')??f}catch{return memory[k]??f}}
+function put(k,v){memory[k]=v;try{storeFor(k).setItem('globe-2-'+(k==='read'?scope:'prefs')+k,JSON.stringify(v))}catch{}}
+let delay
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(delay);delay=setTimeout(()=>$('toast').hidden=true,2900)}
+// One continuous stereo mix keeps the crossfades sample-aligned across mobile browsers.
+const songs=[['Window Light',0],['Mittens',32],['Beyond the Pines',64]]
+let audio,source,volume,buffer,music=false
+// Opening the lid is a trusted gesture. A hinge-only reveal may need a first tap.
+function startMusic(){
+ if(!music&&!sound.disabled&&get('music',true))play(undefined,true)
+}
+function retryMusic(e){
+ if(e.target.closest('#sound,[data-track]'))return
+ cancelMusicRetry();startMusic()
+}
+function cancelMusicRetry(){
+ document.removeEventListener('pointerup',retryMusic)
+ document.removeEventListener('keydown',retryMusic)
+}
+const sound=$('sound')
+function playing(on){
+ music=on
+ sound.setAttribute('aria-pressed',String(on))
+ sound.setAttribute('aria-label',on?'Pause music':'Play music')
+ sound.title=(on?'Pause':'Play')+' Winter piano'
+}
+playing(false)
+async function play(index,automatic=false){
+ if(sound.disabled)return
+ cancelMusicRetry()
+ sound.disabled=true
+ try{
+  if(!audio)audio=new AudioContext()
+  const context=audio
+  if(music&&index===undefined){
+   volume.gain.setTargetAtTime(0,audio.currentTime,.033)
+   await new Promise(r=>setTimeout(r,140))
+   await audio.suspend();playing(false);put('music',false)
+   return
+  }
+  // Don't leave the button disabled while waiting for a mobile browser gesture.
+  if(automatic&&audio.state==='suspended'&&!navigator.userActivation?.isActive){
+   const resumed=audio.resume()
+   resumed.catch(()=>{})
+   await Promise.race([resumed,new Promise(resolve=>setTimeout(resolve,0))])
+   if(audio!==context)return
+   if(audio.state!=='running')throw Error('Audio needs a gesture')
+  }
+  await Promise.race([audio.resume(),new Promise(resolve=>setTimeout(resolve,1200))])
+  if(audio!==context)return
+  if(audio.state!=='running')throw Error('Audio needs a gesture')
+  if(!buffer){
+   const raw=atob($('score').content.textContent.trim())
+   buffer=await audio.decodeAudioData(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer)
+   if(audio!==context)return
+  }
+  if(!source||index!==undefined){
+   if(source){
+    volume.gain.setTargetAtTime(0,audio.currentTime,.018)
+    source.stop(audio.currentTime+.1)
+   }
+   source=audio.createBufferSource();source.buffer=buffer;source.loop=true
+   volume=audio.createGain();volume.gain.value=0
+   source.connect(volume).connect(audio.destination)
+   source.start(0,songs[index??0][1])
+  }
+  volume.gain.setTargetAtTime(.528,audio.currentTime,.125)
+  playing(true)
+  if(!automatic)put('music',true)
+ }catch{
+  playing(false)
+  if(automatic&&audio?.state==='suspended'){
+   document.addEventListener('pointerup',retryMusic)
+   document.addEventListener('keydown',retryMusic)
+  }else if(!automatic)toast('Music is unavailable in this browser.')
+ }
+ finally{sound.disabled=false}
+}
+sound.onclick=()=>play()
+let idleSpin=0
+function showTapCue(hint){
+ const one=items.length===1
+ const text=preview?(gift.notes.some(n=>n.shared&&!preview.seen.has(n.shared.ref))?'Tap a glowing ornament to read':'Dim ornaments keep private wishes sealed'):one?'Tap the glowing ornament to open your wish':'Tap a glowing ornament to open a wish'
+ hint.innerHTML='<span class="tapCue">'+text.replace('glowing ornament','<em>glowing ornament</em>')+'</span>'
+ if(items.length>1){
+  hint.insertAdjacentHTML('beforeend','<button id="turnWish" aria-label="Turn the tree to find more wishes" title="Turn the tree to find more wishes">'+icon('turn')+'<span>Turn</span></button>')
+  $('turnWish').onclick=discover
+ }
+}
+// Prefer the partly visible ornament, otherwise bring a more distant unread wish forward.
+function turnTarget(){
+ let target=-1,distance=.22
+ for(const [i,id] of slots.entries()){
+  if(read.has(id))continue
+  const arc=Math.abs(near(to,-items[i].a)-to)
+  if(arc<=.22)continue
+  if(items[i].peek)return i
+  if(arc>distance){distance=arc;target=i}
+ }
+ return target
+}
+function discover(event){
+ const target=turnTarget()
+ if(target<0)return turn(1)
+ turnBy(near(to,-items[target].a)-to)
+ if(event.detail===0&&!hits[target].hidden)hits[target].focus({preventScroll:true})
+}
+function sendOwn(){
+ history.pushState({fromGift:true,test:!!(gift?.immediate||gift?.sampleThanks)},'','#personal')
+ location.reload()
+}
+function addSendOwn(){
+ if(!site||preview||gift?.practice)return
+ body.insertAdjacentHTML('beforeend','<button class="sendOwn" id="sendOwn">Send your own tree</button>')
+ $('sendOwn').onclick=sendOwn
+}
+$('shareApp').hidden=!site
+$('shareApp').onclick=()=>share(null,false,'shareApp')
+$('sendNext').onclick=sendOwn
+function status(){
+$('sendNext').hidden=!site||!!preview||!!gift?.practice
+const hint=$('hint')
+if(items.length&&read.size===items.length){
+ hint.innerHTML=site&&gift?'<button id="another"></button>':'✦ &nbsp; All memories opened &nbsp; ✦'
+}else if(!render){
+ hint.textContent='3D requires WebGL 2.'
+}else showTapCue(hint)
+if($('another')){
+ if(gift?.practice)$('another').textContent='Back to practice'
+ else if(gift)$('another').textContent=gift.copyRecovery?'Keep my tree link':'All wishes opened'
+ $('another').onclick=()=>gift.practice?go('practice'):keep()
+}
+if(preview){
+ if(!items.length)hint.textContent='Waiting for the first wish'
+ else if(preview.example&&render)hint.textContent='Imagine your ornament here'
+ $('album').textContent=preview.hasShared?'Shared wishes':preview.label
+ $('album').setAttribute('aria-label',$('album').textContent)
+ return
+}
+const title=label(items.length)
+$('album').innerHTML=icon('mail')+(items.length>=1000?items.length.toLocaleString('en-US')+' wishes':title)
+$('album').setAttribute('aria-label',title)
+}
+let hits=[]
+let render,drawSky,angle=0,to=0,hover=-1,zoom=0,sel=-1,opening=false,mode='',time=0,finish=items.length&&read.size===items.length?6:0,tx=0,ty=0,mx=0,my=0,drag=null,tilt=false,lastTouch=0,dirty=true,last=0,raf
+function initialSlots(){return items.slice(0,capacity).map((_,i)=>i)}
+function updateTree(current){
+ idleSpin=0
+ slots=fill(current,items.length,read)
+ dim.clear()
+ slots.forEach((id,i)=>{
+   const shared=preview&&gift.notes[id]?.shared
+  if(read.has(id)||preview&&!preview.example&&(!shared||preview.seen.has(shared.ref)))dim.add(i)
+  hits[i].setAttribute('aria-label',preview?(shared?'Shared ':gift.notes[id]?.mine?'Your private ':'Sealed ')+(design(items[id].mark)?.name||'Christmas')+' ornament':(read.has(id)?'Reopen':'Open')+' '+(design(items[id].mark)?.name||'')+' ornament from '+(gift?gift.notes[id].from:items[id].from))
+  render?.decorate(i,items[id])
+ })
+ dirty=true
+}
+function setup(){
+ $('prev').hidden=$('next').hidden=false
+ try{render=build(stage,items.slice(0,capacity),gift?.year,gift?gift.group:sampleGroup);$('snow').hidden=false}catch(err){$('snow').hidden=true;console.warn(err);stage.innerHTML='<button class="pill" id="simple" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:230px">Open memories without 3D</button>';if(preview)$('simple').textContent='See the sealed wish'
+ $('simple').onclick=()=>preview?sealedWish(0):album();$('prev').hidden=$('next').hidden=true}
+hits=slots.map((_,i)=>{
+let b=document.createElement('button');b.className='hit';b.hidden=true;stage.append(b)
+b.onpointerenter=()=>{hover=i;dirty=true};b.onpointerleave=()=>{hover=-1;dirty=true};b.onclick=e=>{if(e.detail===0)openNote(i)};return b})
+render?.resize()
+}
+function resize(){stopGesture();drawSky=land($('land'),$('flakes'));render?.resize();dirty=true}
+
+function near(a,b){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))}
+function turnBy(radians){
+ if(!unwrapped||opening||dlg.open||drag||!render)return
+ lastTouch=performance.now();to+=radians;idleSpin=0;stir(.29,-Math.sign(radians),0,0);dirty=true
+}
+function turn(d){turnBy(d*Math.PI/3)}
+$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1)
+// Each additional finger changes the gesture, never the selected note.
+const fingers=new Map()
+resize();addEventListener('resize',resize)
+let pitch=0,scale=1,offsetX=0,offsetY=0,returning=false,priorAngle=0
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
+const resetView=document.createElement('button')
+resetView.id='resetView';resetView.hidden=true;resetView.textContent='Reset view'
+$('hint').after(resetView)
+function updateView(){
+ const outside=Math.abs(pitch)>.01||scale>1.005
+ resetView.hidden=!outside
+ $('hint').hidden=outside
+ stage.classList.toggle('lens',scale>1.08)
+ dirty=true
+}
+function stopGesture(){
+ fingers.clear();drag=null;hover=-1
+}
+function centreView(immediate=false){
+ stopGesture()
+ returning=!immediate&&!reduce
+ if(!immediate){to=near(angle,0);if(reduce)angle=to}
+ if(!returning){pitch=offsetX=offsetY=0;scale=1;updateView()}
+ lastTouch=performance.now()
+}
+resetView.onclick=()=>centreView()
+const zoomButtons=document.createElement('div')
+zoomButtons.id='zoomButtons'
+zoomButtons.innerHTML='<button class="circle" id="zoomIn" aria-label="Zoom in">+</button><button class="circle" id="zoomOut" aria-label="Zoom out">−</button>'
+main.append(zoomButtons)
+for(const [id,d] of [['zoomIn',1],['zoomOut',-1]])$(id).onclick=()=>{
+ if(opening||!unwrapped||!render)return
+ stopGesture();returning=false;lastTouch=performance.now()
+ if(d<0&&scale<=1.25){scale=1;offsetX=offsetY=0;updateView()}
+ else focusAt(scale+d*.25,0,0,0,0)
+}
+function focusAt(next,x,y,dx=0,dy=0){
+ const prev=scale
+ scale=clamp(next,1,2.15)
+ const bound=(scale-1)*.72
+ offsetX=clamp(x+dx-(x-offsetX)*scale/prev,-bound,bound)
+ offsetY=clamp(y+dy-(y-offsetY)*scale/prev,-bound,bound)
+ updateView()
+}
+function pair(){
+ const [a,b]=fingers.values(),r=stage.getBoundingClientRect()
+ return {gap:Math.max(12,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x-2*r.left)/r.width-1,y:(a.y+b.y-2*r.top)/r.height-1}
+}
+function single(pt,t,i){
+ return {...pt,t,a:angle,p:pitch,moved:false,i,spin:twist(angle,t),lift:twist(pitch,t)}
+}
+stage.onpointerdown=e=>{
+ if(e.button!==0||opening||!unwrapped||!render||dlg.open||fingers.size>=2)return
+ stage.setPointerCapture(e.pointerId)
+ const pt={x:e.clientX,y:e.clientY}
+ // Pick the closest projected centre where two 44px touch targets overlap.
+ let index=hits.indexOf(e.target),best=Infinity
+ if(index>=0)hits.forEach((b,i)=>{
+  if(b.hidden)return
+  const r=b.getBoundingClientRect()
+  const dist=Math.hypot(pt.x-r.x-r.width/2,pt.y-r.y-r.height/2)
+  if(dist<best&&dist<=r.width*.52){index=i;best=dist}
+ })
+ fingers.set(e.pointerId,pt);returning=false;lastTouch=performance.now();to=angle
+ drag=fingers.size===2?{pair:pair()}:single(pt,e.timeStamp,index)
+}
+function rotateTree(e){
+ if(!drag||!fingers.has(e.pointerId))return
+ const pt={x:e.clientX,y:e.clientY},d=drag
+ fingers.set(e.pointerId,pt)
+ if(d.pair){
+  const before=d.pair,now=pair()
+  focusAt(scale*now.gap/before.gap,before.x,before.y,now.x-before.x,now.y-before.y)
+  d.pair=now
+  return
+ }
+ const x=pt.x-d.x,y=pt.y-d.y
+ if(Math.hypot(x,y)>6)d.moved=true
+ if(!d.moved)return
+ const length=stage.clientWidth*Math.sqrt(scale)
+ angle=to=d.a+(Math.abs(x)<Math.abs(y)*.09?0:x/length*5.3)
+ pitch=clamp(d.p+(Math.abs(y)<Math.abs(x)*.12?0:y/length*2.04),-.36,.75)
+ updateView()
+ const spin=d.spin(angle,e.timeStamp),lift=d.lift(pitch*1.65,e.timeStamp)
+ if(spin){d.speed=spin;d.at=e.timeStamp}
+ const power=Math.min(1,Math.hypot(spin,lift))
+ if(power&&canStir(true))render.stir(power,-spin/power,0,-lift/power)
+}
+stage.onpointermove=rotateTree
+stage.onpointerup=e=>{
+ if(!fingers.has(e.pointerId))return
+ rotateTree(e)
+ const d=drag
+ fingers.delete(e.pointerId);lastTouch=performance.now()
+ if(fingers.size){
+  drag=single(fingers.values().next().value,e.timeStamp,-1)
+  drag.afterPinch=true
+  return
+ }
+ drag=null
+ if(d.afterPinch)return
+ const up=d.y-e.clientY,elapsed=Math.max(32,e.timeStamp-d.t)
+ if(up>27&&up>Math.abs(e.clientX-d.x)*5&&up/elapsed>.55){
+  pitch=d.p;angle=to=d.a;updateView()
+  stir(Math.min(1,.53+up/elapsed*.39),manualDirection*=-1,-.38,0)
+ }else if(!d.moved&&d.i>=0)openNote(d.i)
+ else if(!d.moved&&preview)sealedWish(-1)
+ else{
+  if(!reduce&&d.speed&&e.timeStamp-d.at<95)to+=.20*d.speed*Math.abs(d.speed)
+ }
+}
+stage.onpointercancel=stage.onlostpointercapture=e=>{if(fingers.has(e.pointerId))stopGesture()}
+stage.addEventListener('wheel',e=>{
+ if(!unwrapped||!render||drag||dlg.open||opening)return
+ e.preventDefault();returning=false;lastTouch=performance.now()
+ const r=stage.getBoundingClientRect()
+ focusAt(scale*Math.exp(-e.deltaY*(e.deltaMode ? .04 : .0024)),2*(e.clientX-r.left)/r.width-1,2*(e.clientY-r.top)/r.height-1)
+},{passive:false})
+addEventListener('pointermove',e=>{if(!tilt&&!drag&&!dlg.open&&!opening&&e.pointerType==='mouse'){mx=(e.clientX/innerWidth-.5)*2;my=(.5-e.clientY/innerHeight)*2}})
+document.addEventListener('keydown',e=>{if(!dlg.open){if(unwrapped&&render&&!opening&&!drag){
+ if(e.key==='Home')centreView()
+ if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+  returning=false;pitch=clamp(pitch+(e.key==='ArrowUp' ? .12 : -.12),-.36,.75);updateView()
+ }
+ if(['+','=','-'].includes(e.key)&&!e.ctrlKey&&!e.metaKey){returning=false;focusAt(scale*(e.key==='-' ? .8 : 1.25),0,0)}
+}
+if(e.key==='ArrowLeft')turn(-1);if(e.key==='ArrowRight')turn(1);if(e.key==='Escape'&&opening){opening=false;dirty=true}}})
+function modal(m,html){
+stopGesture()
+snowMotion.clear();reset=null;mode=m;body.innerHTML=html
+if(!dlg.open)dlg.showModal()
+dlg.scrollTop=0;dlg.querySelector('.close').focus({preventScroll:true})}
+function openNote(i){
+if(opening||drag)return
+if(dlg.open)dlg.close()
+priorAngle=angle;sel=i;opening=true;hover=-1;to=near(angle,-items[i].a);dirty=true
+if(!render)showNote()
+}
+async function showNote(id=slots[sel],list=null){
+ opening=false;to=priorAngle
+ if(preview)return sealedWish(id)
+ let {photo,from,type,text,sign}=items[id]
+ if(gift?.load){
+  modal('loading','<h2 id="heading">Opening your wish…</h2>')
+  const pending=$('heading')
+  try{
+   const note=await gift.load(id)
+   if(!pending.isConnected||!dlg.open)return
+   photo=note.photo||undefined;type=esc(note.type);text=esc(note.text)
+  }catch{
+   if(!pending.isConnected||!dlg.open)return
+   modal('error','<h2 id="heading">Wish unavailable</h2><p>Check your connection or reopen the tree to refresh the list.</p><button id="retryWish" class="primary">Try again</button>')
+   $('retryWish').onclick=()=>showNote(id,list)
+   return
+  }
+ }
+ read.add(id);put('read',[...read].map(noteKey));updateTree(slots);status()
+ modal('note','<div class="eyebrow">'+type+'</div><h2 id="heading">From '+from+'</h2>'+(bauble(items[id].mark)||(photo?'' :'<div style="font-size:46px;color:#b68139">'+items[id].mark+'</div>'))+(photo?'<img class="photo" alt="Attached memory" src="'+esc(photo)+'">':'')+'<p class="letter">'+text+'</p><div class="signature">'+sign+'</div><button id="back" class="primary">'+(render?'Back to the tree':'Back to memories')+'</button>')
+ if(typeof gift?.publishThanks==='function'){
+  $('back').insertAdjacentHTML('beforebegin','<small class="personalReply">Want to thank '+from+' personally? Reach out to them directly.</small>')
+ }
+ addSendOwn()
+ $('back').onclick=()=>render?dlg.close():album(list)
+ if(list){
+  const back=document.createElement('button')
+  back.className='primary';back.id='backList';back.textContent='Back to your wishes'
+  back.onclick=()=>album(list)
+  $('back').before(back)
+  $('back').className='secondary'
+  if(!render)$('back').hidden=true
+ }
+}
+function album(previous){
+ const state=previous||{query:'',filter:'all',limit:40}
+ modal('album','<div class="eyebrow">Christmas'+(gift?.year?' '+gift.year:'')+'</div><h2 id="heading">'+label(items.length)+'</h2>'+groupLine(gift||{group:sampleGroup})+
+  (items.length>10?'<div class="wishTools"><input type="search" id="findWish" aria-label="Search by name" placeholder="Search by name"><div class="wishFilters"><button data-kind="all">All</button><button data-kind="new">Unopened</button><button data-kind="seen">Opened</button></div></div>':'')+
+  '<div id="wishes"></div><div class="actions"><button id="return" class="primary">Close</button></div>')
+ offerThanks(gift,modal,()=>album(state))
+ addSendOwn()
+ const results=$('wishes')
+ function draw(){
+  const q=state.query.trim().toLocaleLowerCase()
+  const rows=[]
+  let more=false
+  for(let i=0;i<items.length;i++){
+   if(state.filter!=='all'&&read.has(i)!==(state.filter==='seen'))continue
+   if(q&&!(gift?.notes[i].from??items[i].from).toLocaleLowerCase().includes(q))continue
+   if(rows.length>=state.limit){more=true;break}
+   const {from,color,mark}=items[i]
+   rows.push('<button class="row" data-index="'+i+'">'+(bauble(mark,true)||'<b class="token" style="--color:'+color+'">'+mark+'</b>')+from+'<span>'+(read.has(i)?'Opened':'Unopened')+'</span>'+icon('next')+'</button>')
+  }
+  results.innerHTML=(rows.join('')||'<p>No matching wishes.</p>')+(more?'<button class="secondary" id="moreWishes">Show more</button>':'')
+  if(more)$('moreWishes').onclick=()=>{state.limit+=40;draw()}
+  body.querySelectorAll('[data-kind]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.kind===state.filter))
+ }
+ if($('findWish')){
+  $('findWish').value=state.query
+  $('findWish').oninput=e=>{state.query=e.target.value;state.limit=40;draw()}
+  body.querySelectorAll('[data-kind]').forEach(el=>el.onclick=()=>{state.filter=el.dataset.kind;state.limit=40;draw()})
+ }
+ results.onclick=e=>{
+  const row=e.target.closest('[data-index]')
+  if(!row)return
+  const id=+row.dataset.index
+  state.focus=id
+  state.scroll=dlg.scrollTop
+  priorAngle=angle;showNote(id,state)
+ }
+ draw()
+ dlg.scrollTop=state.scroll||0
+ if(state.focus!=null)results.querySelector('[data-index="'+state.focus+'"]')?.focus({preventScroll:true})
+ $('return').onclick=()=>dlg.close()
+}
+$('album').onclick=()=>preview?(preview.hasShared?sharedAlbum():leavePreview()):album()
+dlg.onclose=()=>{if(!dlg.open){dirty=true;mode='';lastTouch=performance.now();hover=-1}}
+dlg.querySelector('.close').onclick=()=>{if(!$('submitNote')?.disabled)dlg.close()}
+dlg.addEventListener('click',e=>{if(e.target===dlg&&mode!=='report'&&!$('submitNote')?.disabled)dlg.close()})
+function loop(stamp){
+raf=requestAnimationFrame(loop)
+if(document.hidden||dlg.open)return
+let dt=Math.min(.19,(stamp-last)/1000)
+if(!dirty&&dt<(unwrapped?1/65:1/34))return
+last=stamp
+if(!reduce)time+=dt
+let k=reduce?1:1-Math.exp(-dt*8.4)
+if(!drag)angle+=(to-angle)*k
+if(returning){
+ pitch*=1-k;scale+=(1-scale)*k;offsetX*=1-k;offsetY*=1-k
+ if(Math.abs(pitch)<.002&&scale<1.002){returning=false;pitch=offsetX=offsetY=0;scale=1}
+ updateView()
+}
+// Use the renderer’s visibility for each physical slot, including replacement
+// wishes. A visible edge ornament needs no help. A resting phone still sends tilt.
+if(unwrapped&&render&&!reduce&&scale===1&&!returning&&Math.abs(pitch)<.01&&
+ !drag&&!opening&&zoom===0&&stamp-lastTouch>3600&&hover<0&&
+ !stage.contains(document.activeElement)&&!$('allowMotion')&&!asking){
+ const hidden=hits.findIndex((hit,i)=>hit.hidden&&!dim.has(i))
+ if(hidden<0)idleSpin=0
+ else{
+  // Start toward the nearest side of this wish. Continue in one direction
+  // while other ornaments pass behind, so dense trees never rock in place.
+  if(!idleSpin)idleSpin=Math.sign(near(angle,-items[hidden].a)-angle)||1
+  to+=idleSpin*dt*.09
+ }
+}else idleSpin=0
+tx+=((reduce||opening?0:mx)-tx)*k;ty+=((reduce||opening?0:my)-ty)*k
+if(opening&&Math.abs(to-angle)<.15){zoom=reduce?1:Math.min(1,zoom+dt*1.86)}
+if(!opening&&zoom>0)zoom=reduce?0:Math.max(0,zoom-dt*2.35)
+if(!opening&&zoom===0&&sel>=0){sel=-1;dirty=true}
+if(unwrapped&&items.length&&read.size===items.length&&!opening&&zoom===0&&finish<6){finish=reduce?6:finish+dt*2.65}
+if(reduce&&!dirty&&!opening&&(unwrapped||!main.classList.contains('revealing')))return
+dirty=false
+drawSky(time)
+if(unwrapped||main.classList.contains("revealing"))render?.frame(time,angle,tx,ty,zoom*zoom*(3-2*zoom),sel,dim,finish,hover,reduce?0:dt,pitch,scale,offsetX,offsetY,tilt).forEach(({x,y,size,visible},i)=>{
+const b=hits[i];b.hidden=!visible;if(!visible)return
+b.style.width=b.style.height=size.toFixed(1)+'px';b.style.transform='translate3d('+(x-size/2).toFixed(1)+'px,'+(y-size/2).toFixed(1)+'px,0)'})
+if(unwrapped&&zoom===1&&opening)showNote()
+}
+requestAnimationFrame(loop)
+let shake=get('shake',true),sensor=native||typeof window.DeviceMotionEvent!=="undefined"&&!window.DeviceMotionEvent.requestPermission,reset,baseB,baseG,cool=0,lastMotion=0
+function eligible(){return !main.dataset.busy&&shake&&sensor&&!dlg.open&&!opening&&!document.hidden&&!drag&&zoom===0&&performance.now()>Math.max(lastTouch+700,cool)}
+const snowMotion=detector()
+function canStir(turning=false){
+ return unwrapped&&render&&!reduce&&!document.hidden&&!dlg.open&&!opening&&(turning||!drag)&&zoom===0
+}
+function stir(...force){
+ if(!canStir())return
+ render.stir(...force);dirty=true
+}
+let manualDirection=1,lastSignal=-Infinity
+let motionOn=get('globeMotion',true),asked=false,asking=false,orientationOK=false
+const needsTap=()=>!native&&[window.DeviceMotionEvent,window.DeviceOrientationEvent].some(api=>typeof api?.requestPermission==='function')
+function readyForMotion(){return motionOn&&!reduce&&render&&available()}
+function offerMotion(){
+ if(!readyForMotion()||asked||asking||!needsTap()||!unwrapped||$('allowMotion'))return
+ $('hint').innerHTML='<button id="allowMotion">Enable motion</button><button id="skipMotion">Not now</button>'
+ $('allowMotion').onclick=()=>startMotion(true)
+ $('skipMotion').onclick=()=>{asked=true;status()}
+}
+function motionHint(){
+ if(reduce)return 'Snow is paused while Reduce motion is on.'
+ if(!motionOn)return 'Motion is off. Spin the tree or tap the snowflake.'
+ if(tilt||performance.now()-lastSignal<2500)return 'Motion detected. Shake or spin for snow.'
+ if(!asked&&needsTap())return 'Tap Enable motion to shake or tilt the globe.'
+ return 'No motion detected. Spin the tree or tap the snowflake.'
+}
+// Both permission requests must begin in the opening gesture, before the first await.
+async function startMotion(gesture,manual=false){
+ if(asking||reduce||(!manual&&(!readyForMotion()||asked)))return
+ if(!gesture&&needsTap()){offerMotion();return}
+ asked=true;asking=true
+ if($('allowMotion'))status()
+ const ask=async api=>{
+  if(!api)return false
+  if(native||!api.requestPermission)return true
+  try{return await api.requestPermission()==='granted'}catch{return false}
+ }
+ const [o,m]=await Promise.all([ask(window.DeviceOrientationEvent),ask(window.DeviceMotionEvent)])
+ asking=false
+ orientationOK=o
+ sensor=native||m
+ if(!manual&&(!motionOn||reduce))return
+ if(manual){motionOn=true;put('globeMotion',true)}
+ tilt=false;restart()
+ if(manual&&mode==='help'&&dlg.open){
+  if(!o&&!sensor){$('sensorinfo').textContent='Motion is unavailable. You can still drag and pinch.';return}
+  dlg.close()
+ }
+ if(!o&&!sensor)toast('Spin the tree or tap the snowflake for snow.')
+ else if(manual)toast('Tilt gently or shake for snow.')
+}
+$('snow').onclick=()=>{
+ if(reduce){toast('Snow is paused while Reduce motion is on.');return}
+ if(!canStir())return
+ stir(.79,manualDirection*=-1,0,0)
+ if(motionOn&&!asked&&needsTap())startMotion(true)
+ else toast(motionHint())
+}
+function motion(e){
+if(!document.hidden&&[e.acceleration,e.accelerationIncludingGravity].some(a=>a&&[a.x,a.y,a.z].every(Number.isFinite)&&Math.hypot(a.x,a.y,a.z)>.1)){
+ lastSignal=performance.now()
+ if(!window.DeviceMotionEvent?.requestPermission)sensor=true
+}
+if(unwrapped&&render){
+ reset=null
+ if(!motionOn||!sensor||!canStir()){snowMotion.clear();return}
+ const pulse=snowMotion.read(e,performance.now())
+ if(pulse)stir(...pulse)
+ return
+}
+if(!eligible()){reset=null;return}
+const a=e.acceleration
+if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.y)||!Number.isFinite(a.z))return
+let v=[a.x,a.y,a.z],len=Math.hypot(...v),now=performance.now()
+if(len>23||Math.hypot(e.rotationRate?.alpha||0,e.rotationRate?.beta||0,e.rotationRate?.gamma||0)>180){reset=null;cool=now+550;return}
+if(len<5.2)return
+if(reset&&now-lastMotion<75)return
+if(reset&&now-lastMotion<445&&v.reduce((s,x,i)=>s+x*reset[i],0)<-.58*len*Math.hypot(...reset)){reset=null;report();return}
+reset=v;lastMotion=now}
+function orient(e){if(!orientationOK||!motionOn||!unwrapped||document.hidden||reduce||dlg.open||drag||!Number.isFinite(e.gamma)||!Number.isFinite(e.beta))return
+tilt=true
+if(baseB==null){baseB=e.beta;baseG=e.gamma}
+const limit=x=>Math.min(1,Math.max(-1,x/19))
+mx=limit(e.gamma-baseG);my=limit(baseB-e.beta)}
+function restart(){stopGesture();snowMotion.clear();baseB=baseG=null;reset=null;mx=my=0;cool=performance.now()+800}
+addEventListener('orientationchange',restart);document.addEventListener('visibilitychange',restart)
+addEventListener('deviceorientation',orient);if(native)addEventListener('globeaccel',e=>motion({acceleration:e.detail}));else addEventListener('devicemotion',motion)
+function available(){return native||'DeviceOrientationEvent' in window||'DeviceMotionEvent' in window}
+function recoveryControls(){
+ return typeof gift?.copyRecovery==='function'?'<button id="copyRecovery" class="secondary">Copy private recovery link</button><small id="recoveryStatus" role="status">Anyone with this link can read your wishes. Keep it private.</small>':''
+}
+function bindRecovery(){
+ if($('copyRecovery'))$('copyRecovery').onclick=gift.copyRecovery
+}
+function keep(){
+ const message=gift.copyRecovery?'<h2 id="heading">Keep your tree link</h2><p>Open your original link in this browser to come back. Use your private recovery link on another device.</p>':'<h2 id="heading">All wishes opened</h2>'
+ modal('keep',message+recoveryControls()+'<div class="actions"><button class="secondary" id="toTree">Back to the tree</button><button class="secondary" id="makeAnother">Send your own tree</button></div>')
+ offerThanks(gift,modal,keep)
+ bindRecovery()
+ $('toTree').onclick=()=>dlg.close()
+ $('makeAnother').onclick=sendOwn
+}
+function help(){
+ const title=native?esc(window.globeBuild||'Christmas Globe QA'): 'Christmas Globe · Web · 171226 v19'
+ const version=native?esc(window.globeVersion||'Android'): 'Build 2026121719'
+ const about='<div class="eyebrow">Help and settings</div><h2 id="heading" style="font-size:26px">'+title+'</h2><small>'+version+'</small><div class="actions"><button class="primary" id="problem">Report a problem</button></div>'
+ const credit='<section class="musicCredit"><strong>Winter piano</strong><small>Synthesised locally · Loops all three</small>'+songs.map(([title],i)=>'<button type="button" data-track="'+i+'" aria-label="Play '+title+'">'+title+'</button>').join('')+'</section>'
+ const intro=preview?'Open the box, turn the tree and tap a glowing ornament. Glowing ornaments open shared wishes. Private wishes stay sealed. Go back to pick up where you left off.':$('portal').hidden?'Tap the box to open it. Or pull the bow right, slide the ribbon aside and lift the lid. Drag in any direction to look around. Spread two fingers to zoom in, pinch to pull back or tap Reset view. Tap a glowing ornament to open a wish. Snow falls automatically. Spin the tree faster for a bigger flurry. Flick up, shake gently or tap the snowflake. Glowing ornaments have unread notes. On a supported foldable, unfold to unwrap the tree. Try Book or Flip under Simulate Fold.':'Send a tree with a wish of your own, or create a group tree and invite friends to add memories. The recipient can unwrap it from midnight on 25 December in their time zone. Share each link only with its intended readers. Keep organiser and edit links private.'
+
+const wrapping=!$('wrap').hidden
+ const extras=wrapping?'<div class="actions">'+(site&&!preview?'<button class="secondary" id="newGift">Send your own tree</button>':'')+'<button class="secondary" id="simulate">Simulate Fold</button></div>':''
+modal('help',about+(site?'<p><a href="/#privacy" target="_blank" rel="noopener noreferrer">How we protect your wishes · Privacy policy</a></p><p class="sourceInfo"><strong>Open source on GitHub</strong><br>'+sourceLink+'</p>':'')+(gift?.practice?'<div class="actions"><button id="practiceReturn" class="primary">Back to practice</button></div>':'')+extras+(unwrapped?'<small class="signal">'+motionHint()+'</small>':'')+credit+'<p>'+intro+'</p>'+($('portal').hidden?'<div class="actions">'+(unwrapped?'<button id="replay" class="primary">Wrap it again</button>':'')+recoveryControls()+'</div>':'')+'<hr><label><input type="checkbox" id="less">Reduce motion</label>'+
+(available()?'<button id="sensors" class="secondary">'+(motionOn&&(orientationOK||sensor&&(asked||!needsTap()))?'Turn off motion':'Enable motion')+'</button><small id="sensorinfo">Tilt and shake start when you open the box. Dragging works without sensors.</small><label><input id="shake" type="checkbox">Shake to report a problem</label><small>On the open globe, shaking stirs the snow. You can always report a problem here.</small>':'')+
+'<div class="actions"><button class="secondary" id="restart">Reset opened notes</button></div><small>Progress stays in this browser when local storage is available.</small>')
+for(const button of body.querySelectorAll('[data-track]'))button.onclick=()=>{
+  if(sound.disabled)return
+  dlg.close();play(+button.dataset.track)
+ }
+ if(wrapping){
+  if($('newGift'))$('newGift').onclick=sendOwn
+  $('simulate').onclick=()=>{dlg.close();$('wrap').onsimulate?.()}
+ }
+ if($('practiceReturn'))$('practiceReturn').onclick=()=>go('practice')
+ if($('replay'))$('replay').onclick=()=>{dlg.close();showGift()}
+ bindRecovery()
+ if(!$('portal').hidden||preview)$('restart').hidden=true
+ if(preview){
+  $('restart').parentElement.nextElementSibling.hidden=true
+ }
+ $('less').checked=reduce
+$('less').onchange=e=>{reduce=e.target.checked;put('reduced',reduce);main.classList.toggle('static',reduce);if(reduce){render?.calm();tilt=false}
+ if(unwrapped)status();restart();dirty=true
+ if($('sensors'))$('sensors').disabled=reduce
+ if(!reduce&&unwrapped&&motionOn&&!asked)startMotion(true)}
+if($('shake')){$('sensors').disabled=reduce;$('shake').checked=shake;$('shake').onchange=e=>{shake=e.target.checked;put('shake',shake);reset=null};$('sensors').onclick=()=>{if(motionOn&&(orientationOK||sensor&&(asked||!needsTap()))){
+ motionOn=false;tilt=false;asked=true;put('globeMotion',false);restart();status();help()
+ }else startMotion(true,true)}}
+$('problem').onclick=report
+$('restart').onclick=()=>{modal('reset','<h2 id="heading">Start again?</h2><p>All notes will be marked unopened. The messages and your preferences will stay here.</p><div class="actions"><button class="secondary" id="cancel">Cancel</button><button class="primary" id="yes">Reset progress</button></div>');$('cancel').onclick=help;$('yes').onclick=()=>{read.clear();put('read',[]);updateTree(initialSlots());finish=0;to=near(angle,0);status();dlg.close()}}
+}
+reduce=get('reduced',reduce);if(reduce)document.querySelector('main').classList.add('static')
+$('help').onclick=help
+function report(){
+ if(site)return openReport({modal,help,toast,fromHelp:mode==='help'})
+ const fromHelp=mode==='help'
+ modal('report','<h2 id="heading">Report a problem</h2><label for="details">What happened?</label><textarea id="details" rows="5" placeholder="Please leave out personal details."></textarea><p>Offline copy. Open Christmas Globe on the web to send your report.</p><div class="actions"><button id="cancel" class="secondary">Cancel</button><button id="save" class="primary" disabled>Copy text</button></div>')
+ $('details').oninput=()=>$('save').disabled=!$('details').value.trim()
+ $('cancel').onclick=()=>fromHelp?help():dlg.close()
+ $('save').onclick=()=>{$('details').select();if(document.execCommand('copy')){dlg.close();toast('Text copied. Nothing was sent.')}}
+}
+dlg.addEventListener('close',()=>{cool=performance.now()+2000;reset=null;if(!dlg.open)body.replaceChildren()})
+
+window.addEventListener('hashchange',()=>location.reload())
+window.closeGlobePanel=()=>{if(dlg.open){dlg.close();return true}return false}
+if(site){
+ const brand=document.querySelector('.brand')
+ const home=document.createElement('a');home.href='/';home.className='brand';home.setAttribute('aria-label','Christmas Globe home');home.append(...brand.childNodes);brand.replaceWith(home)
+}
+// Preview read state is independent of the recipient’s unopened ornaments.
+useGiftReveal((info,data,first,load,trigger,list,readMine)=>{
+ const portal=$('portal'),writer=$('author'),editing=!!$('withdraw')
+ const label=writer?(editing?'Back to my wish':$('text').value.trim()?'Finish my wish':'Write my wish'):
+   $('editWish')||editing?'Back to my wish':'Back to tree'
+ const state=preview={label,trigger,list,readMine,seen:new Set(),scroll:portal.scrollTop}
+ const selected=writer&&!editing&&portal.querySelector('input[name=ornament]:checked')?.value
+ function designs({ornaments:list,shared,moreShared,myIndex}){
+  state.hasShared=!!state.list&&(moreShared||shared?.some(Boolean))
+  state.example=!list.length&&!!selected
+  return (state.example?[selected]:list).map((ornament,i)=>({ornament,shared:shared?.[i],mine:i===myIndex}))
+ }
+ main.classList.add('previewing')
+ const back=document.createElement('button')
+ back.id='exitPreview';back.textContent='‹ Back';back.onclick=leavePreview
+ main.append(back)
+ const refresh=document.createElement('button')
+ refresh.id='treeRefresh';refresh.className='circle'
+ refresh.setAttribute('aria-label','Refresh tree');refresh.textContent='↻'
+ document.querySelector('.tools').prepend(refresh)
+ let current=JSON.stringify(data)
+ async function update(){
+  if(preview!==state||refresh.disabled||document.hidden||drag||opening||dlg.open)return
+  refresh.disabled=true
+  try{
+   const next=await load()
+   if(preview!==state||drag||opening||dlg.open)return
+   if(current!==JSON.stringify(next)){
+    current=JSON.stringify(next)
+    gift.notes=designs(next)
+    setOrnaments(gift);status()
+   }
+  }catch(error){
+   if(preview!==state)return
+   if(error.status===404){leavePreview();$('issue').textContent='This tree is no longer available.'}
+   else toast('Couldn’t refresh the tree. Try again.')
+  }finally{refresh.disabled=false}
+ }
+ refresh.onclick=update
+ const timer=setInterval(update,20000)
+ document.addEventListener('visibilitychange',update)
+ state.stop=()=>{
+  clearInterval(timer);document.removeEventListener('visibilitychange',update)
+  back.remove();refresh.remove()
+ }
+ angle=to=0
+ try{
+  start({...info,notes:designs(data)},first)
+  $('unseal').focus({preventScroll:true})
+  history.pushState({giftPreview:true},'')
+ }catch(error){leavePreview();throw error}
+})
+function leavePreview(){
+ if(!preview)return
+ const {stop,trigger,scroll}=preview
+ stopPageMusic()
+ preview=null
+ if(dlg.open)dlg.close()
+ stop();disposeWrap?.();disposeWrap=null
+ $('wrap').hidden=true;$('wrap').replaceChildren()
+ main.classList.remove('previewing','revealing')
+ main.classList.add('wrapped')
+ $('snow').hidden=zoomButtons.hidden=true
+ unwrapped=opening=tilt=false;zoom=0;sel=-1
+ restart();centreView(true);stage.inert=true
+ render?.dispose();render=null;stage.replaceChildren()
+ hits=[];slots=[];items=[];gift=null;read.clear()
+ $('portal').hidden=false;$('portal').scrollTop=scroll
+ trigger.focus({preventScroll:true})
+ if(history.state?.giftPreview)history.back()
+}
+addEventListener('popstate',()=>{if(preview)leavePreview()})
+addEventListener('keydown',e=>{if(e.key==='Escape'&&preview&&!dlg.open)leavePreview()})
+async function sharedAlbum(after=0){
+ const state=preview
+ modal('shared','<h2 id="heading">Shared wishes</h2><p>Opening wishes…</p>')
+ const marker=$('heading')
+ try{
+  const {shared,next}=await state.list(after)
+  if(state!==preview||!marker.isConnected||!dlg.open)return
+  const entries=shared.filter(Boolean)
+  modal('shared','<h2 id="heading">Shared wishes</h2>'+
+   (entries.length?entries.map((n,i)=>'<button class="row" id="shared'+i+'">'+bauble(n.ornament,true)+esc(n.from)+'</button>').join(''):'<p>No shared wishes here yet.</p>')+
+   (next?'<button id="moreShared" class="secondary">More wishes</button>':'')+
+   '<button id="stayTree" class="primary">Back to the tree</button>')
+  entries.forEach((n,i)=>$('shared'+i).onclick=()=>sharedWish(n,after))
+  if(next)$('moreShared').onclick=()=>sharedAlbum(next)
+  $('stayTree').onclick=()=>dlg.close()
+ }catch{if(state===preview&&marker.isConnected&&dlg.open)modal('shared','<p>Couldn’t load shared wishes. Close this window and try again.</p>')}
+}
+function sharedWish(note,after){
+ preview.seen.add(note.ref)
+ updateTree(slots);status()
+ modal('shared','<div class="eyebrow">Shared wish for '+esc(gift.name)+'</div>'+
+  '<h2 id="heading">From '+esc(note.from)+'</h2>'+bauble(note.ornament)+
+  '<p class="letter reviewText" dir="auto">'+esc(note.text)+'</p>'+
+  '<div class="actions"><button class="primary" id="stayTree">Back to the tree</button>'+
+  (after===undefined?'':'<button class="secondary" id="backShared">All shared wishes</button>')+'</div>')
+ $('stayTree').onclick=()=>dlg.close()
+ if($('backShared'))$('backShared').onclick=()=>sharedAlbum(after)
+}
+function sealedWish(id){
+ if(gift.notes[id]?.mine&&!gift.notes[id].shared&&preview.readMine){
+  const current=preview
+  modal('mine','<h2 id="heading">Opening your wish…</h2>')
+  const marker=$('heading')
+  current.readMine().then(({note})=>{
+   if(current!==preview||!marker.isConnected||!dlg.open)return
+   modal('mine','<div class="eyebrow">Your private wish</div><h2 id="heading">From '+esc(note.from)+'</h2>'+bauble(note.ornament)+
+    '<p class="letter reviewText" dir="auto">'+esc(note.text)+'</p><div class="actions"><button class="primary" id="stayTree">Back to the tree</button><button class="secondary" id="returnWish">Back to my wish</button></div>')
+   $('stayTree').onclick=()=>dlg.close()
+   $('returnWish').onclick=leavePreview
+  }).catch(()=>{if(current===preview&&marker.isConnected&&dlg.open)modal('mine','<p>Couldn’t open your wish. Close this window and refresh the tree.</p>')})
+  return
+ }
+ const shared=gift.notes[id]?.shared
+ if(shared)return sharedWish(shared)
+ if(id<0&&preview.hasShared)return sharedAlbum()
+ const name=esc(gift.name)
+ const example=!items.length||preview.example
+ const message=preview.example?'The first wish could be yours. Imagine '+name+(gift.immediate?' opening your wish.':' opening it on Christmas morning.'):
+  !items.length?'There are no wishes on this tree yet.':
+  'This wish is private. '+name+' can open it after claiming the tree'+(gift.immediate?'.':' on Christmas Day.')
+ modal('sealed','<div class="eyebrow">For '+name+'</div>'+
+  (bauble(items[id]?.mark)||'<div class="sealedStar">✦</div>')+
+  '<h2 id="heading">'+(example?'A place for your wish':'A private wish for '+name)+'</h2><p>'+message+'</p>'+
+  '<div class="actions"><button class="primary" id="returnWish">'+preview.label+'</button><button class="secondary" id="stayTree">Back to the tree</button></div>')
+ $('returnWish').onclick=leavePreview
+ $('stayTree').onclick=()=>dlg.close()
+}
+function stopPageMusic(){
+ cancelMusicRetry()
+ if(audio){audio.close().catch(()=>{});audio=source=volume=null;playing(false)}
+}
+route(start).then(()=>{
+ if($('portal').matches('.sealed:not([hidden])'))startMusic()
+})

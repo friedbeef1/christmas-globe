@@ -1,0 +1,280 @@
+/* Christmas Globe · R2 stationery */
+main:has(#portal.cards:not([hidden])){background:#091d32 url("SKY_URL") center/cover}
+main:has(#portal.cards:not([hidden])) :is(#land,#flakes,header #sound){display:none}
+#cardStars{display:none;position:absolute;inset:0;pointer-events:none}
+main:has(#portal.cards:not([hidden])) #cardStars{display:block}
+#cardStars img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media (prefers-reduced-motion:no-preference){
+ main:not(.static) #cardStars img{animation:starlight var(--pace) ease-in-out var(--phase) infinite alternate}
+ #cardStars img:nth-child(1){--pace:10s;--phase:-3s;--drift:6px}
+ #cardStars img:nth-child(2){--pace:13s;--phase:-19s;--drift:7px}
+ #cardStars img:nth-child(3){--pace:8s;--phase:-13s;--drift:4px}
+ #cardStars img:nth-child(4){--pace:15s;--phase:-8s;--drift:8px}
+}
+@keyframes starlight{from{transform:translateY(calc(-1 * var(--drift)))}to{transform:translateY(var(--drift))}}
+#portal.cards{display:flex;flex-direction:column;align-items:center;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));padding-bottom:max(34px,env(safe-area-inset-bottom));background:none;overscroll-behavior:contain}
+#portal.cards .inside,dialog:has(#draft){max-width:430px;color:#133a33;background:radial-gradient(ellipse at 50% 35%,#fffef9,#fff8e7);border-radius:23px}
+#portal.cards .inside{width:100%;margin:auto;padding:29px 23px 22px;flex:none}
+#portal.cards .inside h2,#content:has(#draft) h2{font:600 36px/1 Display;letter-spacing:-1.05px;margin:14px auto;text-wrap:balance;outline:none}
+#portal.hero .inside h2{font-size:42px}
+#portal.cards .eyebrow,#content:has(#draft) .eyebrow{font-size:11px;letter-spacing:2px;font-weight:750;color:#955a23;margin:0}
+#portal.cards .art,#content .art{display:block;width:100%;height:101px;object-fit:contain;box-shadow:none;border:none;margin:12px auto 15px}
+#portal.hero .art{height:158px;margin:17px auto 20px}
+#portal.cards .inside p{font-size:16px;line-height:1.46;text-wrap:pretty;margin:10px auto}
+#portal.cards small,#content:has(#draft) small{font-size:14px;color:#4d605a;line-height:1.42;margin:10px auto}
+#portal.cards .primary,#content .send .primary{width:100%;padding:12px 9px;gap:8px;min-height:54px;font-size:16px;background:#104c40;color:#fffefa;font-weight:680;margin:21px 0 5px}
+#portal.cards .actions .primary{margin:0;flex:1;min-width:140px}
+#portal.cards .quiet,#content:has(#draft) .quiet,#portal summary,#portal.landing .quiet{width:100%;font:550 15px/1.25 Sans;min-height:46px;color:#154f46;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#79938a}
+#portal.cards #issue,#portal.cards .err{font-size:14px;color:#922822}
+#portal.cards #issue:empty{display:none}
+#portal.cards [aria-invalid=true]{border-color:#922822}
+#portal summary{cursor:pointer;line-height:46px;list-style:none}
+#portal.cards .option{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d9cfbd;padding:5px 0;font-size:15px;font-weight:620}
+#portal.cards .option button{width:auto;min-width:44px}
+#portal.cards .excerpt{overflow-wrap:anywhere;max-height:8em;overflow:auto}
+#portal.composer #photobox{display:flex;align-items:center;gap:8px;margin:12px auto}
+#portal.composer #thumb{max-height:100px;max-width:51%;border-radius:10px}
+#portal.composer #remove{width:auto}
+#portal.composer #cancelEdit,#portal.composer #backHub{width:auto;min-width:60px}
+#more{width:auto;padding:0 15px;border-radius:30px;font-size:15px}
+#portal .primary span,.send button span{min-width:0;overflow-wrap:anywhere}
+#portal #dateLabel{font-size:14px}
+#portal :is(#zoneField,#practice)[hidden]{display:none}
+#content:has(#draft){padding:36px 23px 16px}
+dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
+#content #draft{white-space:normal;text-align:left;font:450 17px/1.46 Sans;padding:17px 6px;border-block:1px solid #decead;border-radius:0;background:none;color:#22463c;user-select:text}
+#draft .sign{font:28px/1.2 Script;color:#86291d;margin-top:8px}
+#content #draft small{display:flex;align-items:center;gap:7px;color:#366451;font-size:14px;font-weight:650}
+#content .send small{margin:14px auto 0}
+#content .send button.primary{margin-top:16px}
+#content:has(#draft) #cancelShare{position:absolute;top:6px;left:12px;width:auto;gap:1px;text-decoration:none;font-size:14px}
+#content:has(#draft) #cancelShare svg{width:16px}
+#content:has(#draft) h2{font-size:38px}
+#content:has(#draft) .art{height:96px}
+#copyStatus:not(:empty),#ownerStatus:not(:empty),#editStatus:not(:empty){font-size:14px;margin:10px 0;color:#155542;font-weight:650}
+#copyStatus label{display:block}
+#portal #manualCopy,#manualCopy{margin:8px 0;font:14px Sans}
+#portal.sealed .landingArt,#portal.sealed img.knot{border:0;max-width:none;max-height:none;box-shadow:none}
+#portal.sealed .landingArt{position:absolute;inset:0;width:100%;height:100%;opacity:.73;object-fit:cover}
+#portal.landing .labelPaper{padding:40px 18px 9px;gap:2px}
+#portal.landing .ink{flex:1 1 auto;width:100%;max-height:24%}
+#portal.landing .dedication{font-size:10px;letter-spacing:.11em}
+#portal.landing .primary,#unseal{background:#862031;color:#fff8e5;width:100%;font-size:16px;min-height:46px;border-radius:30px;padding:5px 11px}
+#portal.landing .labelPaper p{font:540 15px/1.35 Sans;margin:2px 0 8px}
+#portal.landing .quiet{color:#64251b;min-height:44px}
+#portal.landing .tools{position:absolute;right:14px;top:13px}
+#portal .readWish .reviewState{font-size:13px;color:#704220;margin-left:auto}
+#portal.landing .labelPaper:after{pointer-events:none}
+#portal.sealed .openDate{font-size:14px}
+#portal.sealed .tools{flex-shrink:0}
+#zoomButtons{position:absolute;z-index:2;right:9px;top:max(82px,calc(env(safe-area-inset-top) + 52px));display:grid;gap:4px}
+#zoomButtons button{height:44px;width:44px;font-size:21px}
+.wrapped #zoomButtons{display:none}
+@media(max-width:365px){
+ #portal.cards{padding-inline:10px}
+ #portal.cards .inside,#content:has(#draft){padding-inline:16px}
+ #portal.cards .inside h2,#content:has(#draft) h2{font-size:35px}
+ #portal.cards .primary,#content .send .primary{font-size:15px;gap:5px;padding-inline:6px}
+ #content:has(#draft) .art{height:74px}
+ #content #draft{padding:11px 0}
+ dialog:has(#draft)[open]{width:calc(100vw - 20px)}
+ #portal.sealed .openDate{font-size:12px}
+}
+@media(max-height:720px){
+ #portal.hero .art{height:110px}
+ #portal.cards .inside{padding-block:21px 12px}
+ #content:has(#draft) .art{height:62px;margin:5px auto}
+ #content #draft{padding:9px 2px}
+ #portal.landing .labelPaper p{font-size:14px}
+ #portal.sealed .openDate{font-size:12px}
+}
+@media(max-height:510px){
+ #zoomButtons{right:10px;top:auto;bottom:14px}
+ #portal.landing .labelPaper p,#portal.landing .dedication{display:none}
+ #portal.landing .labelPaper{padding:28px 14px 7px;gap:0}
+ #portal.cards .art{display:none}
+ #portal.hero .inside{max-width:540px;padding-block:14px 8px}
+ #portal.hero .inside h2{font-size:30px;margin:8px auto}
+ #portal.hero .primary{min-height:46px;margin:11px auto 3px}
+ #portal.sealed .tools{position:absolute;top:3px;right:1px}
+ #portal.sealed .tools{gap:2px}
+}
+@media(max-height:510px) and (min-width:680px){
+ dialog:has(#draft)[open]{max-width:748px;width:calc(100vw - 64px)}
+ #content:has(#draft){display:grid;grid-template-columns:1.12fr 1fr;column-gap:26px;align-items:center;padding:35px 22px 16px}
+ #content:has(#draft) .art{display:none}
+ #content:has(#draft) h2{font-size:32px;margin:9px auto}
+ #content #draft,#content:has(#draft) h2,#content:has(#draft) .eyebrow{grid-column:1}
+ #content .send{grid-column:2;grid-row:1/4}
+ #content #draft{font-size:16px;padding:9px 3px}
+}
+
+
+@media(max-width:540px){
+ main:has(#zoomButtons:not([hidden])) #title{padding-inline:45px}
+ #title .eyebrow:before,#title .eyebrow:after{width:16px}
+}
+@media(max-height:600px) and (orientation:landscape){
+ #zoomButtons{left:10px;right:auto;bottom:auto;top:15%}
+}
+#portal.landing .labelPaper .tools{right:13px;top:12px}
+#portal.landing .labelPaper #help{background:#fff7dfb8}
+#portal.landing .labelPaper .dedication{padding:0 28px}
+#portal.cards #photobox{scroll-margin-bottom:88px}
+#portal.composer .inside{padding-bottom:24px}
+#portal.composer #text{margin-bottom:0}
+#content .primary+#back.secondary{margin-left:6px;margin-top:6px}
+@media (max-height:620px){
+ #portal.composer .inside{padding:16px}
+ #portal.composer #text{height:90px}
+ #portal.composer .actions{margin-top:6px}
+}
+#portal.cards #groupHelp{display:block;margin:4px 0 0;text-align:left;font-size:13px}
+.groupName{color:#88471c;font:600 23px/1.12 Display;text-align:center;margin:5px auto 10px;overflow-wrap:anywhere;text-wrap:balance}
+#draft .groupName{text-align:start;font:700 15px/1.2 Sans;margin:0 0 7px}
+.labelPaper .groupName{font:680 clamp(12px,6.5cqw,17px)/1.16 Sans;color:#75222a;margin:3px 0 8px;max-width:100%}
+@media(max-height:510px){
+ .labelPaper .groupName{font-size:12px;margin:1px 0 4px}
+}
+#remind:not(.primary){font:600 14px/1.3 Sans;gap:7px;min-height:44px;color:#844522;max-width:100%}
+#remind svg{width:18px;height:18px;stroke:currentColor;flex-shrink:0}
+#portal.cards #remind:not(.primary){border-top:1px solid #decead;width:100%;border-radius:0;margin-top:9px;padding-top:8px}
+#portal.sealed #remind{color:#78222a;font-size:clamp(12px,6cqw,15px);gap:5px}
+#calendar{overflow-wrap:anywhere}
+#calendar h2{font:600 36px/1.06 Display;margin:15px 0}
+#calendar label{justify-content:center;font-size:14px}
+#calendar input{flex:none}
+#calendar small{font-size:14px;margin:12px auto}
+#calendarStatus{font-size:14px;line-height:1.4;margin:14px 0;color:#215d4e;font-weight:600}
+.calendarDate{padding:14px 0;border-block:1px solid #decead;color:#804425}
+.calendarDate strong{display:block;font:600 25px Display}
+.calendarDate span{font-size:15px}
+#calendar button{width:100%;margin-top:7px;min-height:46px}
+#calendar .quiet{color:#19483f;font:550 15px Sans;text-decoration:underline;text-underline-offset:4px}
+#calendar button:disabled{opacity:.65}
+@media(max-width:365px),(max-height:680px){
+ #content:has(#calendar){padding:32px 16px 10px}
+ #calendar h2{font-size:29px;margin:8px 0}
+ .calendarDate{padding:8px 0}
+ #calendar p,#calendar small,#calendarStatus,#calendar label{margin:8px auto}
+ #portal.cards #remind{font-size:13px}
+}
+@media(max-height:490px){
+ #portal.sealed #remind{min-height:32px}
+}
+
+/* The same ornaments appear on the stationery and in the globe. */
+#portal.cards img.bauble,#content img.bauble{display:block;width:92px;height:auto;max-height:none;object-fit:contain;margin:8px auto;border:0;box-shadow:none;filter:drop-shadow(0 3px 2px #57200630)}
+#portal.cards .ornamentPicker{border:0;padding:0;margin:14px 0 0;min-width:0}
+#portal .ornamentPicker legend{font-weight:600;text-align:left;padding:0}
+.ornamentGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px 2px;margin:8px 0}
+#portal .ornamentGrid label{position:relative;margin:0;display:grid;place-items:center;border-radius:13px;min-height:46px}
+#portal .ornamentGrid input{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;opacity:0}
+#portal .ornamentGrid label:has(:checked){background:#ffedc3;box-shadow:inset 0 0 0 2px #905620}
+#portal .ornamentGrid label:has(:focus-visible){outline:3px solid #135c50;outline-offset:1px}
+#portal.cards .ornamentGrid img.bauble{width:82%;margin:3px 0 5px;pointer-events:none}
+#portal.cards .practiceNote img.bauble{width:51px;margin:0}
+#content .row img.bauble{width:32px;margin:0;flex:none}
+#portal.composer .inside{text-align:left}
+#portal.composer :is(h2,.mini,.tally,.groupName){text-align:center}
+#portal.composer #prompt{font:500 16px/1.3 Sans;margin:2px 0 7px;color:#745025}
+#portal.composer #audience{display:block;margin:10px 0 14px;font-size:14px}
+#portal.composer textarea{resize:vertical;line-height:1.4}
+#portal.cards .passAlong{border-top:1px solid #ddcbae;margin-top:12px}
+#portal.cards .passAlong .primary{margin-top:16px;background:#822637;color:#fff8ed}
+#portal.cards.hub #total{font-weight:650;margin-bottom:0}
+#portal.cards.hub #signers{display:block}
+#portal.cards.hub small{display:block}
+#portal .signers{text-align:left;padding:0 0 0 38px;max-height:43dvh;overflow:auto;overscroll-behavior:contain;margin:18px 0}
+#portal .signers li{padding:10px 4px;border-bottom:1px solid #d7c5a7}
+#portal .signers li::marker{font-size:14px;color:#815424}
+@media(max-width:347px){
+ .ornamentGrid{grid-template-columns:repeat(4,1fr)}
+ #portal.cards .ornamentGrid img.bauble{width:41px}
+}
+
+#content .audience{display:block;color:#4d605a;font:400 14px/1.4 Sans;margin-bottom:16px}
+
+/* Leave the question and the writer's own words visually distinct. */
+#portal.composer .inside h2{font-size:clamp(29px,8.4vw,34px);margin-block:10px}
+#portal.composer .inspiration{display:block;margin:3px 0 4px;text-wrap:pretty}
+#portal.composer #prompt{margin:4px 0 0;overflow-wrap:anywhere}
+#portal.composer #idea{min-height:44px;width:auto;font-size:14px;padding:0 6px 0 0;gap:6px;margin:0;text-decoration:none}
+#portal.composer #idea span{font:21px/1 Sans}
+#portal.composer #idea:hover{text-decoration:underline}
+#portal.receipt img.bauble{width:64.4px}
+#portal.receipt .inviteAgain{border-bottom:1px solid #ddcbae;margin:14px auto;padding-bottom:5px}
+#portal.receipt .inviteAgain .primary{margin:0 auto 4px}
+#portal.receipt .inviteAgain small{display:block;margin:6px auto 0;max-width:32ch}
+#portal.receipt #inviteStatus:not(:empty){font-size:14px;margin-bottom:10px}
+#portal.receipt:has(.inviteAgain) .passAlong .primary{background:transparent;color:#813729;border:1px solid #c7a586}
+#portal.receipt:has(.inviteAgain) .excerpt{max-height:4.4em}
+#portal.receipt #copyEdit{min-height:46px;gap:7px;margin:14px auto 4px}
+#portal.receipt #copyEdit.secondary{padding:9px 18px;width:auto}
+#portal.receipt #copyEdit svg{width:17px;height:17px;flex:none}
+#portal.receipt .wishActions{display:flex;align-items:center;justify-content:space-evenly;flex-wrap:wrap;gap:2px}
+#portal.receipt .wishActions .quiet{width:auto;padding:4px 8px;font-size:14px}
+#portal.cards .passAlong small{display:block;margin:16px 0 0}
+#portal #manualEditCopy{margin:8px 0;font:14px Sans}
+
+/* Gift opening from the writing and organiser screens */
+#portal.cards .treeLinks{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px}
+#portal.cards .treeLinks .quiet{width:auto}
+#portal.cards.composer #viewTree{margin:-6px auto 0}
+
+#portal.cards #viewTree{display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;color:#873427;font:600 15px/1.35 Sans;overflow-wrap:anywhere;text-underline-offset:4px;text-decoration-color:#bc7957}
+#portal.cards #viewTree::before{content:"✦";color:#aa681a;font-size:16px;flex:none}
+#portal.cards #viewTree[aria-busy]{opacity:.55}
+#portal.receipt .wishActions #viewTree{width:100%}
+.previewing .brand,.previewing #more,.previewing.parcel #treeRefresh{display:none}
+.previewing header{justify-content:flex-end}
+#exitPreview{position:absolute;top:max(10px,env(safe-area-inset-top));left:var(--pad);z-index:7;padding:0 15px;min-height:44px;border-radius:40px;background:#071b30ba;color:#fff7e7;border:1px solid #fff4;font:550 15px Sans}
+.parcel #exitPreview{background:#5814249c}
+.previewing #album{background:linear-gradient(#fff4d7,#f5d698);color:#123839;font-weight:650;max-width:174px;padding-inline:14px}
+#treeRefresh{font-size:22px}
+.wrapped #shareApp,main:has(#portal:not([hidden])) #shareApp{display:none}
+#shareApp{color:var(--g)}
+#shareApp svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7}
+@media(max-width:450px){
+ main:not(.wrapped):has(#shareApp:not([hidden])) .brand{font-size:20px;gap:5px;white-space:nowrap}
+ main:not(.wrapped):has(#shareApp:not([hidden])) .brand svg{display:none}
+ main:not(.wrapped) header .tools{gap:4px}
+}
+@media(max-width:356px){
+ main:not(.wrapped):has(#shareApp:not([hidden])) .brand{font-size:16px}
+ .previewing #exitPreview{padding:0 6px;left:5px}
+ .previewing header{right:6px}
+}
+#content:has(#stayTree) .bauble{display:block;margin:18px auto;width:88px}
+#content .sealedStar{font-size:42px;color:#b27c20;margin:12px auto}
+#content:has(#stayTree) p{max-width:31ch;margin:15px auto 20px}
+@media(max-width:380px){.previewing .tools{gap:4px}.previewing #album{max-width:146px;font-size:13px}}
+
+/* Recipient thank-you and optional invitation post. */
+.sharedThanks{color:#173e35;margin:22px auto;padding:18px 12px;border-block:1px solid #deb985}
+:is(#portal,#content) .sharedThanks p{margin:12px 0 0;font:500 23px/1.25 Fir;white-space:pre-wrap;overflow-wrap:anywhere}
+#content #thankAll{margin:0 auto 15px;display:flex;color:#813729;border-color:#cfad78}
+#content #thanksText{font:400 16px/1.45 Sans;background:#fffdf7;color:#153c35}
+#content #thanksStatus:not(:empty){margin:14px 0;font-size:14px}
+#content :is(#reviseThanks,#removeThanks){padding:0 12px;min-height:44px;color:#174c40;text-decoration:underline}
+#content .personalReply{font-size:14px;margin:0 auto 20px;max-width:30ch;overflow-wrap:anywhere}
+
+#content :is(#copyThanks,#postThanks){min-height:44px;color:#174c40;font:600 15px/1.3 Sans;text-decoration:underline;text-underline-offset:4px}
+#content .invitationOption{margin:8px auto 16px;padding-top:6px;border-top:1px solid #decead}
+#content .invitationOption small{margin:0 auto;max-width:32ch}
+#content:has(#shareThanks) button:disabled{opacity:.55;cursor:default}
+
+#portal.landing .tagLinks{display:flex;align-items:center;width:100%;justify-content:space-evenly}
+#portal.landing .tagLinks .quiet{width:auto;font-size:clamp(12px,3.55vw,14px);padding-inline:4px}
+.policy{text-align:left;line-height:1.55;overflow-wrap:anywhere}
+.policy h3{margin:1.3em 0 .35em;font:600 1.65rem Display,serif}
+.policy pre{white-space:pre-wrap;word-break:break-all;background:#163b36;color:#fff9ed;padding:1em;border-radius:1em;font-size:.8rem;max-height:12em;overflow:auto}
+.policy a,.privacyLine a{color:inherit;text-underline-offset:.16em}
+#portal .signers .readWish{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;width:100%;min-height:44px;padding:4px 8px;background:transparent;color:inherit;border:0;font:inherit}
+#portal .readWish bdi,.reviewText{overflow-wrap:anywhere;white-space:pre-wrap}
+#portal .readWish::after{content:"›";font-size:1.5rem;color:#815424}
+#portal #removeWish,#portal #confirmRemoval{color:#872419}
+
+.inside a.sourceLink{color:#105342;font-weight:650;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
+#content .sourceInfo{margin:16px 0 12px;line-height:1.6}
+.sourceInfo strong{font:600 20px/1.2 Display;color:#143e35}

@@ -1,0 +1,27 @@
+{
+  "private": true,
+  "name": "christmas-globe",
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node tests/inbox.cjs && node tests/reports.cjs && node tests/report-flow.cjs && node tests/audience.cjs && node tests/approval.cjs && node tests/music-box.cjs && node tests/encryption.cjs && node tests/lock-demo.cjs && node tests/calendar.mjs && node tests/group.mjs && node tests/privacy.mjs && node tests/thanks.mjs && node check-volume.mjs && node tests/handovers.cjs && node tests/journey.cjs && node tests/fold.cjs && node tests/practice-photo.cjs && node tests/phone.cjs && node tests/continuity.cjs && node tests/stars.cjs && node tests/discovery.cjs && node tests/personal.cjs",
+    "dev": "npm run build && wrangler dev --local --ip 127.0.0.1 --port 7897",
+    "test:unit": "node tests/inbox.cjs && node tests/reports.cjs && node tests/audience.cjs && node tests/approval.cjs && node tests/encryption.cjs && node tests/calendar.mjs && node tests/group.mjs && node tests/privacy.mjs && node tests/thanks.mjs && node check-volume.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource/cormorant-garamond": "5.3.1",
+    "@fontsource/great-vibes": "5.3.1",
+    "esbuild": "0.28.2",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.60.0",
+    "wrangler": "4.173.1"
+  },
+  "license": "0BSD",
+  "repository": "github:friedbeef1/christmas-globe"
+}

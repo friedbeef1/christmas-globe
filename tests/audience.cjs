@@ -1,0 +1,80 @@
+const {storage}=require('../service.mjs'),{DatabaseSync}=require('node:sqlite'),assert=require('node:assert/strict')
+require('../web/wish-lock.js')
+const db=new DatabaseSync(':memory:'),key=()=>require('crypto').randomBytes(24).toString('hex')
+const act=storage({exec:(q,...args)=>{if(q.startsWith('CREATE TABLE'))return db.exec(q);const rows=db.prepare(q).all(...args);return {toArray:()=>rows}}},{requireEncryption:true})
+const now=Date.now
+;(async()=>{
+ const pair=await WishLock.generate(),pub=pair.pub
+ const secrets=[pair.priv,'Private note','Shared note','Changed note']
+ const inspect=value=>{for(const s of secrets)assert(!JSON.stringify(value).includes(s),'Unexpected cleartext or key')}
+ const api=(op,b)=>WishLock.request(op,b,async(o,a)=>{
+  inspect(a)
+  const result=act(o,JSON.parse(JSON.stringify(a)))
+  inspect(result)
+  return result
+ })
+ const {owner,join,gift}=await api('create',{pair,request:key(),name:'June',sender:'Sam',zone:'UTC'})
+ const group=join.split('.')[2]
+ assert(group)
+ secrets.push(group)
+ const view=key=>api('view',{key}),tree=key=>api('tree',{key})
+ const id=()=>key()+'.'+WishLock.editKey()+'.'+group
+ const a=id(),b=id()
+ const write=(id,text,shared,edit=false)=>api(edit?'update':'add',{key:edit?id:join,id,text,shared,pub,from:shared?'A':'Private writer',type:'Wish',ornament:'star',moderated:true})
+ const v=await view(owner)
+ assert.equal(v.join,join)
+ await assert.rejects(view(join.slice(0,-2)))
+ await write(a,'Private note')
+ await write(b,'Shared note',true)
+ for(const k of [owner,join,a,b]){
+  const t=await tree(k)
+  assert(!t.shared[0]);assert.equal(t.shared[1].text,'Shared note')
+  assert(!JSON.stringify(t).includes('Private writer'))
+ }
+ const captured=act('tree',{key:join.split('.')[0]})
+ assert(!JSON.stringify(captured).includes(a.split('.')[0]))
+ await write(b,'Changed note',false,true)
+ assert(!(await tree(join)).shared)
+ assert.equal((await view(b)).note.text,'Changed note')
+ assert(!(await view(b)).note.shared)
+ await api('requireApproval',{key:owner})
+ const check=()=>api('approvalSummary',{key:owner})
+ const disable=(ref,key=owner)=>api('disableApproval',{key,ref})
+ const stale=await check()
+ await write(b,'Shared note',true,true)
+ await assert.rejects(disable(stale.ref),e=>e.status===409)
+ const current=await check()
+ assert.equal(current.pending,2)
+ assert.equal(current.shared,1)
+ for(const k of [join,gift,b])await assert.rejects(disable(current.ref,k))
+ await disable(current.ref)
+ assert.equal((await tree(join)).shared[1].text,'Shared note')
+ assert(!(await view(owner)).approvalRequired)
+ await api('requireApproval',{key:owner})
+ assert(!(await tree(join)).shared)
+ const {slots}=await api('signers',{key:owner})
+ for(const slot of slots){
+  const {ref,note}=await api('review',{key:owner,slot})
+  assert.equal(!!note.shared,slot===slots[1])
+  await api('approve',{key:owner,slot,ref})
+ }
+ assert.equal((await tree(join)).shared[1].text,'Shared note')
+ assert.equal((await api('sharedList',{key:join})).shared.length,1)
+ await disable((await check()).ref)
+ await api('requireApproval',{key:owner})
+ assert.equal((await view(owner)).approvedCount,2)
+ const beforeClaim=await check()
+ await assert.rejects(tree(gift))
+ for(const t of ['notes','shared_notes','sharing_keys'])inspect(db.prepare('SELECT * FROM '+t).all())
+ Date.now=()=>v.when
+ const secret=key()+'.'+pair.priv
+ await api('claim',{key:gift,secret})
+ await assert.rejects(disable(beforeClaim.ref))
+ await assert.rejects(check())
+ console.log('PASS reversible approval, stale confirmation, pending shared count, preserved approvals, role and claim checks')
+ assert.deepEqual((await view(secret)).notes.map(n=>n.text),['Private note','Shared note'])
+ assert.equal((await tree(join)).shared[1].text,'Shared note')
+ await api('withdraw',{key:b});assert(!(await tree(join)).shared)
+ await api('destroy',{key:owner})
+ console.log('PASS private default, invitation-only encryption, edit, moderation, recipient, Christmas and withdrawal')
+})().finally(()=>{db.close();Date.now=now})
