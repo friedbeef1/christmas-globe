@@ -9,6 +9,7 @@ const executablePath=process.env.CHROME_BIN
    const url='http://127.0.0.1:7897/'
    await page.goto(url+'#privacy')
    await page.waitForSelector('#exampleWish')
+   assert.match(await page.innerText('#portal'),/under the MIT licence/)
    const repo=page.locator('#portal .sourceLink')
    assert.equal(await repo.getAttribute('href'),'https://github.com/friedbeef1/christmas-globe')
    assert.equal(await repo.getAttribute('rel'),'noopener noreferrer')

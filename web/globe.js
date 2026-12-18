@@ -6,7 +6,7 @@ import {bauble,design} from './baubles.js'
 import {groupLine,yearOf,share} from './cards.js'
 import {capacity,fill,label} from './wishes.cjs'
 import {detector,twist} from './snow.cjs'
-import {route,site,native,go,esc,sourceLink,usageControl,bindUsage} from './portal.js'
+import {route,site,native,go,esc,creatorCredit,sourceLink,usageControl,bindUsage} from './portal.js'
 import {wrap} from './reveal.js'
 import {identify,measure} from './cover.cjs'
 import {build} from './world.js'
@@ -596,15 +596,15 @@ function keep(){
  $('makeAnother').onclick=sendOwn
 }
 function help(){
- const title=native?esc(window.globeBuild||'Christmas Globe QA'): 'Christmas Globe · Web · 181226 v13'
- const version=native?esc(window.globeVersion||'Android'): 'Build 2026121813'
- const about='<div class="eyebrow">Help and settings</div><h2 id="heading" style="font-size:26px">'+title+'</h2><small>'+version+'</small><div class="actions"><button class="primary" id="problem">Report a problem</button></div>'
+ const title=native?esc(window.globeBuild||'Christmas Globe QA'): 'Christmas Globe · Web · Source · 181226 v18'
+ const version=native?esc(window.globeVersion||'Android'): 'Build 2026121818'
+ const about='<div class="eyebrow">Help and settings</div><h2 id="heading" style="font-size:26px">'+title+'</h2><small>'+version+'</small><small class="creatorCredit">'+creatorCredit+'</small><div class="actions"><button class="primary" id="problem">Report a problem</button></div>'
  const credit='<section class="musicCredit"><strong>Winter piano</strong><small>Synthesised locally · Loops all three</small>'+songs.map(([title],i)=>'<button type="button" data-track="'+i+'" aria-label="Play '+title+'">'+title+'</button>').join('')+'</section>'
  const intro=preview?'Open the box, turn the tree and tap a glowing ornament. Glowing ornaments open shared wishes. Private wishes stay sealed. Go back to pick up where you left off.':$('portal').hidden?'Tap the box to open it. Or pull the bow right, slide the ribbon aside and lift the lid. Drag in any direction to look around. Spread two fingers to zoom in, pinch to pull back or tap Reset view. Tap a glowing ornament to open a wish. Snow falls automatically. Spin the tree faster for a bigger flurry. Flick up, shake gently or tap the snowflake. Glowing ornaments have unread notes. On a supported foldable, unfold to unwrap the tree. Try Book or Flip under Simulate Fold.':'Send a tree with a wish of your own, or create a group tree and invite friends to add memories. The recipient can unwrap it from midnight on 25 December in their time zone. Share each link only with its intended readers. Keep organiser and edit links private.'
 
 const wrapping=!$('wrap').hidden
  const extras=wrapping?'<div class="actions">'+(site&&!preview?'<button class="secondary" id="newGift">Send your own tree</button>':'')+'<button class="secondary" id="simulate">Simulate Fold</button></div>':''
-modal('help',about+(site?usageControl('usageCounts')+'<div class="wishPrivacy"><strong>Who can read private wishes?</strong><small>On new trees, you can read your own wish. The sender (tree organiser) can read or remove wishes until the recipient claims the tree. The recipient can then read all included wishes.</small><small>Your device encrypts your words. Even the app creator can’t read them from the database alone.</small></div><p><a href="/#privacy" target="_blank" rel="noopener noreferrer">How we protect your wishes · Privacy policy</a></p><p class="sourceInfo"><strong>Open source on GitHub</strong><br>'+sourceLink+'</p>':'')+(gift?.practice?'<div class="actions"><button id="practiceReturn" class="primary">Back to practice</button></div>':'')+extras+(unwrapped?'<small class="signal">'+motionHint()+'</small>':'')+credit+'<p>'+intro+'</p>'+($('portal').hidden?'<div class="actions">'+(unwrapped?'<button id="replay" class="primary">Wrap it again</button>':'')+recoveryControls()+'</div>':'')+'<hr><label><input type="checkbox" id="less">Reduce motion</label>'+
+modal('help',about+(site?usageControl('usageCounts')+'<div class="wishPrivacy"><strong>Who can read private wishes?</strong><small>On new trees, you can read your own wish. The sender (tree organiser) can read or remove wishes until the recipient claims the tree. The recipient can then read all included wishes.</small><small>Your device encrypts your words. Even the app creator can’t read them from the database alone.</small></div><p><a href="/#privacy" target="_blank" rel="noopener noreferrer">How we protect your wishes · Privacy policy</a></p><p class="sourceInfo"><strong>Open source on GitHub · MIT</strong><br>'+sourceLink+'</p>':'')+(gift?.practice?'<div class="actions"><button id="practiceReturn" class="primary">Back to practice</button></div>':'')+extras+(unwrapped?'<small class="signal">'+motionHint()+'</small>':'')+credit+'<p>'+intro+'</p>'+($('portal').hidden?'<div class="actions">'+(unwrapped?'<button id="replay" class="primary">Wrap it again</button>':'')+recoveryControls()+'</div>':'')+'<hr><label><input type="checkbox" id="less">Reduce motion</label>'+
 (available()?'<button id="sensors" class="secondary">'+(motionOn&&(orientationOK||sensor&&(asked||!needsTap()))?'Turn off motion':'Enable motion')+'</button><small id="sensorinfo">Tilt and shake start when you open the box. Dragging works without sensors.</small><label><input id="shake" type="checkbox">Shake to report a problem</label><small>On the open globe, shaking stirs the snow. You can always report a problem here.</small>':'')+
 '<div class="actions"><button class="secondary" id="restart">Reset opened notes</button></div><small>Progress stays in this browser when local storage is available.</small>')
 if(site)bindUsage('usageCounts')

@@ -43,6 +43,7 @@ const handle=(op,data)=>{
    const d=b.closest('dialog'),r=b.getBoundingClientRect()
    return d.scrollWidth<=d.clientWidth+1&&r.bottom<=d.getBoundingClientRect().bottom&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
   }))
+  assert.equal(await p.innerText('#content .creatorCredit'),'Created by James Yeang · An Any Inkling project')
   const repo=p.locator('#content .sourceLink')
   assert.equal(await repo.count(),1)
   assert.equal(await repo.innerText(),'friedbeef1/christmas-globe')

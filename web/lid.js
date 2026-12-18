@@ -81,7 +81,7 @@ export function mountLid(host,name,locked='',group=''){
   const th=claiming?Math.min(h*.84,365):landing?Math.min(short?h*.84:h*.67,365):Math.min(short?h*.77:h*.5,tw*1.42,420)
   const x=w*(short?(w/h<1.28?.26:.32):.465),y=h*(short?.44:.355)
   const left=claiming?w*.50:landing?(short?w*.703:w*.47):Math.min(w-tw*.545-th*(short?.13:.175),w*(short?.702:.566))
-  const top=claiming?(h-th)*(short?.48:.69)+18:Math.min(h-th-tw*.12-Math.max(10,h*.038),h*(short?.22:.55))
+  const top=claiming?(h-th)*(short?.48:.69)+18:Math.min(h-th-(landing?tw*.046+35:tw*.12+Math.max(10,h*.038)),h*(short?.22:.55))
   const ang=claiming?-3:landing?-5:short?-7:-10
   const tx=left,ty=top+18
   const styles={'--kx':x,'--ky':y,'--tx':tx,'--ty':ty,'--tw':tw,'--th':th,'--bow':Math.min(w*(short?.51:.93),h*(short?.99:.80),740),'--band':Math.min(w*(short?.115:.183),h*.157,145)}

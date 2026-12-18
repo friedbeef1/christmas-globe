@@ -14,6 +14,7 @@ import {manage,deliveryActions,bindOwnerReminder} from './organiser.js'
 import {offerReminder,reminderButton,recoverReminder} from './reminders.js'
 export {esc} from './cards.js'
 const $=id=>document.getElementById(id)
+export const creatorCredit='Created by James Yeang · An Any Inkling project'
 export const sourceLink='<a class="sourceLink" href="https://github.com/friedbeef1/christmas-globe" target="_blank" rel="noopener noreferrer">friedbeef1/christmas-globe</a>'
 export const native=location.hostname==='globe.invalid'
 export const site=!native && (local||location.protocol==='https:')
@@ -89,6 +90,10 @@ function landing(start){
   ${primary('startTree','Send a tree')+btn('newGift','Create a group tree')}
   <div class="tagLinks">${btn('sample','Try a sample')}</div>`)
  el.querySelector('.dedication').textContent='Christmas Globe'
+ const footer=document.createElement('div');footer.setAttribute('role','contentinfo')
+ footer.className='creatorCredit'
+ footer.textContent=creatorCredit
+ el.append(footer)
  $('startTree').onclick=()=>go('personal')
  $('newGift').onclick=()=>go('create')
  // Keep the audio context unlocked by this tap, including on mobile.
@@ -605,7 +610,7 @@ function privacy(){
  <p>Keep the edit and organiser links safe. After claiming, save the recovery link privately. The claiming browser remembers access. If you lose it and the recovery link, we can’t restore your access. A sender can resend an unclaimed tree from their organiser link.</p>
  <p>We keep trees until the organiser deletes them. Writers can withdraw their wish through their edit link. The recipient can remove their shared thank-you. Removal from the tree cannot recall saved copies or instantly erase provider backups.</p>
  <h3>Christmas Globe is open source</h3>
- <p>Explore the code on GitHub at ${sourceLink}. You can use, change and share our code, even commercially, under the 0BSD licence. The repository includes example wishes and a synthesised soundtrack. Your tree and private links stay out of it.</p>
+ <p>Explore the code on GitHub at ${sourceLink}. You can use, change and share the original project code, even commercially, under the MIT licence. Keep the copyright and licence notice with copies or substantial portions of the software. The repository includes example wishes and a synthesised soundtrack. Your tree and private links stay out of it.</p>
  <h3>Verify the original website</h3>
  <p><a href="https://github.com/friedbeef1/christmas-globe-privacy" target="_blank" rel="noreferrer noopener">Inspect the encryption code for christmas.anyinkling.com</a>. The published verification hashes cover the original website only. Forks can differ. Neither it nor a source comparison proves which code every visitor receives. A changed website could read words or keys in your browser.</p>
  </div>`+btn('home','Back to Christmas Globe'),'Privacy · 18 December 2026')

@@ -58,7 +58,7 @@ const safe=e=>String(e.message).replace(/s[A-Za-z0-9_-]{32}|[a-f0-9]{32,}/g,'(pr
   if(process.env.SHOTS)await organiser.screenshot({path:process.env.SHOTS+'/'+'local'+'.png'})
   await organiser.tap('#sample');await organiser.tap('#unseal');await organiser.waitForSelector('#album')
   await organiser.tap('#album');await organiser.tap('.row >> nth=0');await organiser.waitForSelector('#back');await organiser.tap('#backList');await organiser.tap('#return')
-  await organiser.tap('#help');assert.equal(await organiser.innerText('#heading'),'Christmas Globe · Web · 181226 v13');assert.equal(await organiser.locator('#content button').first().innerText(),'Report a problem')
+  await organiser.tap('#help');assert.equal(await organiser.innerText('#heading'),'Christmas Globe · Web · Source · 181226 v18');assert.equal(await organiser.locator('#content button').first().innerText(),'Report a problem')
   assert(await organiser.isDisabled('#usageCounts'))
   assert(!await organiser.isChecked('#usageCounts'))
   assert(await organiser.locator('#problem').evaluate(b=>b.getBoundingClientRect().bottom<=b.closest('dialog').getBoundingClientRect().bottom))

@@ -31,6 +31,6 @@ index=index.replace('</style>',"@font-face{font-family:Display;src:url("+data(mo
 // Static face from @fontsource/dm-sans 5.3.1. Same OFL as the variable font below.
 index=index.replace('</style>',"@font-face{font-family:TagInk;src:url("+data(modules+'@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff2','font/woff2')+");font-weight:700;font-display:swap}</style>")
 const script=esbuild.buildSync({entryPoints:['web/globe.js'],bundle:true,write:false,minify:true,target:'es2020',define:{ILLUSTRATIONS:JSON.stringify(illustrations)}}).outputFiles[0].text
-let licenses=['three/LICENSE','@fontsource/cormorant-garamond/LICENSE','@fontsource/great-vibes/LICENSE','@fontsource-variable/dm-sans/LICENSE'].map(f=>fs.readFileSync(modules+f,'utf8')).join('\n')
+const licenses=fs.readFileSync('LICENSE','utf8')+'\n'+['three/LICENSE','@fontsource/cormorant-garamond/LICENSE','@fontsource/great-vibes/LICENSE','@fontsource-variable/dm-sans/LICENSE'].map(f=>fs.readFileSync(modules+f,'utf8')).join('\n')
 fs.mkdirSync('public',{recursive:true})
 fs.writeFileSync('public/index.html',index.replace('/*script*/',()=>script.replace(/<\/script/gi,'<\\/script'))+'\n<!--\n'+licenses.replaceAll('--','–')+'\n-->')

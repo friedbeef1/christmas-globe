@@ -25,6 +25,13 @@ const executablePath=process.env.CHROME_BIN
   for(const [width,height] of [[320,568],[344,882],[390,844],[375,667],[360,340],[844,390],[750,840],[1366,840]]){
    await p.setViewportSize({width,height});await p.waitForTimeout(130)
    await shot('home'+width)
+   const byline=p.locator('#portal [role=contentinfo]')
+   assert.equal(await byline.innerText(),'Created by James Yeang · An Any Inkling project')
+   assert(await byline.evaluate(el=>{
+    const line=document.createRange();line.selectNodeContents(el)
+    const rect=line.getBoundingClientRect()
+    return rect.top>document.querySelector('#portal .labelPaper').getBoundingClientRect().bottom&&rect.left>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight
+   }),'homepage byline clears tag and fits screen '+width)
    const missed=await p.evaluate(()=>['startTree','newGift','sample','help','sound'].filter(id=>{
      const el=document.getElementById(id),r=el.getBoundingClientRect()
      return !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
