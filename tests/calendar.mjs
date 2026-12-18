@@ -2,6 +2,15 @@ import assert from 'node:assert/strict'
 import {calendarEvent,calendarFile,googleURL} from '../web/calendar.mjs'
 const start=Date.UTC(2026,11,24,16)
 const item={when:start,zone:'Asia/Kuala_Lumpur',role:'owner',name:'June',group:'Secret classmates'}
+const test=calendarEvent({...item,name:"J + L & Friends #1"},true,"https://globe.example/#reminder-abc","test")
+const link=new URL(googleURL(test))
+assert.equal(link.pathname,'/calendar/render','Android must receive the add-event template path')
+assert.equal(link.searchParams.get('action'),'TEMPLATE')
+assert.equal(link.searchParams.get('ctz'),item.zone)
+assert.equal(link.searchParams.get('text'),test.title)
+assert.equal(link.searchParams.get('details'),test.details)
+assert(!link.href.includes('+')&&!link.hash)
+assert(!link.searchParams.has('add'),'Personal reminder, no guests')
 const one=calendarEvent(item,false,'','abc')
 assert.equal(one.start,start+9*3600000)
 assert.equal(one.title,'Share Christmas wishes')

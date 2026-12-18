@@ -1,4 +1,4 @@
-// Christmas Globe Web 171226 v19. This file runs unchanged in the page.
+// Christmas Globe Web 181226 v13. This file runs unchanged in the page.
 globalThis.WishLock = (() => {
  const subtle=crypto.subtle, curve={name:'ECDH',namedCurve:'P-256'}
  const bytes=s=>new TextEncoder().encode(s)
@@ -78,6 +78,48 @@ globalThis.WishLock = (() => {
   if(!/^[a-f0-9]{48}(?:\.[A-Za-z0-9_-]{43,300})?(?:\.[A-Za-z0-9_-]{43})?$/.test(link))invalid()
   return link.split('.')
  }
+ // A short fragment is a browser-held secret. Only a one-way index and an
+ // authenticated encrypted key envelope for each role reach the service.
+ const shortKey=()=> 's'+encode(random(24))
+ const isShort=s=>/^s[A-Za-z0-9_-]{32}$/.test(s)
+ const cache=new Map()
+ const urlKey=(token,label)=>derive(decode(token.slice(1)),new Uint8Array(32),'Christmas Globe URL v1 '+label)
+ async function tokens(owner){
+  if(!isShort(owner))invalid()
+  const child=async role=>'s'+encode((await urlKey(owner,'child '+role)).slice(0,24))
+  return {owner,join:await child('join'),gift:await child('gift')}
+ }
+ const indexOf=async token=>encode(await subtle.digest('SHA-256',bytes(token)))
+ const binding=(lookup,role)=>bytes('Christmas Globe URL v1 '+lookup+' '+role)
+ async function envelopes(ids,priv,invitation){
+  const links={}
+  for(const [role,token] of Object.entries(ids)){
+   const lookup=await indexOf(token),key=await aes(await urlKey(token,'wrap'))
+   const box=await encrypt(key,bytes(role==='join'?invitation:priv),binding(lookup,role))
+   links[role]={lookup,box}
+  }
+  return links
+ }
+ function parts(token){
+  if(!isShort(token))return split(token)
+  const entry=cache.get(token)
+  if(!entry)invalid()
+  return entry.parts.slice()
+ }
+ async function resolve(token,send){
+  if(!isShort(token)||cache.has(token))return parts(token)
+  const lookup=await indexOf(token)
+  const {role,key,box}=await send('resolve',{lookup})
+  if(!['owner','join','gift'].includes(role)||!/^[a-f0-9]{48}$/.test(key))invalid()
+  try{
+   const plain=await decrypt(await aes(await urlKey(token,'wrap')),box,binding(lookup,role))
+   const suffix=new TextDecoder('utf-8',{fatal:true}).decode(plain)
+   const values=split(key+'.'+suffix)
+   if(role==='join'?values.length!==3:values.length!==2)invalid()
+   cache.set(token,{parts:values,role})
+   return values
+  }catch{invalid()}
+ }
  async function request(op,data,send){
   if(op==='schedule')return send(op,{zone:data.zone})
   if(op==='create'){
@@ -85,10 +127,16 @@ globalThis.WishLock = (() => {
    const {pub,priv,proof}=pair
    if(!priv||await fingerprint(pub,priv)!==proof)invalid()
    const audience=await audienceKey(priv),shareProof=await fingerprint(pub,audience)
-   const r=await send(op,{shareProof,request,name,sender,group,zone,expected,pub,proof,moderated:true})
+   const ids=data.short===undefined?null:await tokens(data.short)
+   const links=ids?await envelopes(ids,priv,pub+'.'+audience):undefined
+   const r=await send(op,{links,shareProof,request,name,sender,group,zone,expected,pub,proof,moderated:true})
+   if(ids){
+    if(!r.compact)invalid()
+    return ids
+   }
    return {owner:r.owner+'.'+priv,join:r.join+'.'+pub+'.'+audience,gift:r.gift+'.'+priv}
   }
-  const [key,secret,group]=split(data.key)
+  const [key,secret,group]=await resolve(data.key,send)
   const {start,slot,after,ref,index}=data
   let payload={key,start,slot,after,ref,index}
   if(op==='claim')payload.secret=split(data.secret)[0]
@@ -119,6 +167,7 @@ globalThis.WishLock = (() => {
    return v
   }
   if(op!=='view'&&op!=='review')return v
+  if(op==='view'&&isShort(data.key)&&v.role!==cache.get(data.key).role)invalid()
   if(!v.pub){if(secret)invalid();return v}
   if(!secret)invalid()
   if(v.shareProof&&['join','edit'].includes(v.role)){
@@ -130,10 +179,19 @@ globalThis.WishLock = (() => {
    if(secret!==v.pub)invalid()
   }else if(v.role!=='edit'){
    if(await fingerprint(v.pub,secret)!==v.proof)invalid()
-   if(v.role==='owner'){
-    v.join+='.'+v.pub+(v.shareProof?'.'+await audienceKey(secret):'')
+   if(v.role==='owner'&&op==='view'){
     v.canShare=!!v.shareProof
-    v.gift+='.'+secret
+    const audience=v.shareProof?await audienceKey(secret):null
+    if(isShort(data.key)){
+     const ids=await tokens(data.key)
+     if(!audience||!/^[a-f0-9]{48}$/.test(v.join))invalid()
+     cache.set(ids.join,{role:'join',parts:[v.join,v.pub,audience]})
+     v.join=ids.join
+     v.gift=ids.gift
+    }else{
+     v.join+='.'+v.pub+(audience?'.'+audience:'')
+     v.gift+='.'+secret
+    }
    }
   }
   for(const note of v.note?[v.note]:v.notes||[]){
@@ -147,5 +205,5 @@ globalThis.WishLock = (() => {
   }
   return v
  }
- return Object.freeze({generate,editKey,seal,open,request})
+ return Object.freeze({shortKey,parts,generate,editKey,seal,open,request})
 })()

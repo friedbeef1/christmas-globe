@@ -6,6 +6,14 @@ A Christmas tree you can send to someone. Invite friends to hang illustrated wis
 
 **Make it your own.** Use, copy, modify, sell or redistribute the original code and artwork in this repository without asking permission, paying a fee or crediting us. Third-party dependencies keep their own licences. See [Notices](NOTICE.md).
 
+## Web 181226 v13
+
+New trees use separate short links for the organiser, friends and recipient. The browser holds the secret after `#`. The server stores a lookup hash and encrypted key material. Keep the full link private, including the fragment. Avoid URL shorteners that save the destination. Edit and recovery links can be longer.
+
+This edition includes the foldable unwrapping sequence, the revised tag lettering, music controls and the Google Calendar reminder update. It uses a locally generated soundtrack and independent storage. The browser encryption source matches the hosted v13 release. The complete HTML differs.
+
+For upgrades, back up your own database securely. The Worker adds an empty `tree_links` table and retains previous trees. Older releases cannot open links created by this version.
+
 ## Run it locally
 
 Use Node.js 22.13 or newer and npm. No account, API keys or access to the original service are needed.
@@ -44,6 +52,12 @@ If a suitable Chromium is already installed, set the CHROME_BIN environment vari
 This is a portable edition of the web app. Its configuration is deliberately separate from the original service. To run it on Cloudflare, use your own account and Worker name. Set SITE_ORIGIN in `wrangler.json` to your exact HTTPS origin without a trailing slash. Choose an unused rate-limit namespace ID in your account. Keep the GIFTS binding, SQLite migration and WRITES limit. The sample configuration disables workers.dev and preview URLs. Configure a dedicated hostname in your own account, review your costs and retention policy, build the page, then deploy the Worker. Keep production and test storage separate.
 
 Before inviting people, check the privacy and reporting copy for your installation, restrict administrator access, and test the calendar, report inbox and first claim with invented data. The original site's [verification repository](https://github.com/friedbeef1/christmas-globe-privacy) checks the original deployment only.
+
+### Optional analytics
+
+Analytics is disabled in a fresh installation. The only enabled browser origin in the example code is the reserved test address `https://counts.example`. Tests use invented values and intercept requests.
+
+To use your own Google Analytics property, set the origin in `web/counts.mjs` to match your HTTPS site, rebuild, and set the Worker secret `GLOBE_GA4` to your measurement ID and API secret separated by a colon. Keep the secret out of Git, browser code and configuration files. Review the notice and consent settings for your audience before enabling collection. The example counts actions by default on the configured origin, respects browser privacy signals and offers an opt-out in Help and Privacy. Only daily totals are forwarded, grouped by Malaysia time.
 
 ## Privacy and limits
 

@@ -1,4 +1,4 @@
-import {design} from './ornaments.mjs'
+import {design} from './baubles.js'
 import {capacity} from './wishes.cjs'
 import {action} from './cards.js'
 import {measure,identify} from './cover.cjs'
@@ -6,12 +6,12 @@ import {measure,identify} from './cover.cjs'
 // Near profile, with enough glass visible for a direct tap.
 const edgeWish={a:1.48,peek:true}
 export const templates=[
-{from:'Mum',a:-.58,y:.97,color:'#ee2335',mark:'♥',type:'A favourite memory',text:'You laid every last sprig on the table, then made us eat in the kitchen so we wouldn’t spoil it. I still set out the red berries every December.',sign:'Love, Mum'},
-{from:'Nina',a:.77,y:.20,color:'#009d98',mark:'❄',type:'A little adventure',text:'That morning by the lake, you got up at five just to keep me company. I remember the view. I remember you bringing two pairs of socks even more.',sign:'Love, Nina'},
-{from:'Ben',a:-.33,y:-.69,color:'#e79116',mark:'✦',type:'A gift of time',text:'One long Sunday breakfast, the three of us, phones in a drawer. I’ll find the café and pick you up. Coffee’s on me this time.',sign:'Your brother, Ben'},
-{from:'Aunt May',...edgeWish,y:-.67,color:'#3677ee',mark:'☾',type:'A Christmas wish',text:'James, I hope next year brings slow mornings, a full table and plenty of reasons to put another chair out. There’s always one here for you.',sign:'Aunt May'},
-{from:'Sofia',a:3.88,y:.16,color:'#d62757',mark:'✧',type:'A little thank you',text:'You called every evening in my first week in the new flat. We only talked about dinner, but it made the place feel a lot less empty. I never told you that.',sign:'Love, Sofia'},
-{from:'Dad',a:2.52,y:-.78,color:'#04866a',mark:'★',type:'A note for you',text:'Every year you claim the lights are tangled beyond repair. Then I find you on the floor, quietly working through every knot. You’ve always had that patience with people, too.',sign:'Merry Christmas, Dad'}]
+{from:"Marge",a:-.58,y:.97,color:'#ee2335',mark:'♥',type:"A little thank you",text:"Homey, after all these years, you still make me laugh when I’m trying very hard to be angry with you. And somehow, whenever something really matters, you always find your way back to us.\n\nI’d marry you all over again.",sign:"Love, Marge",sampleDesign:"heart"},
+{from:"Bart",a:.77,y:.20,color:'#009d98',mark:'❄',type:"Something I’ve never told you",text:"Remember when you helped me build that soapbox racer? It was terrible. Seriously, Dad. Terrible.\n\nBut you spent the whole weekend with me.\n\nThat was the best part.",sign:"Your favourite son, Bart",sampleDesign:"skateboard"},
+{from:"Lisa",a:-.33,y:-.69,color:'#e79116',mark:'✦',type:"A favourite memory",text:"Dad, I know jazz isn’t really your thing. But I remember looking out into the audience and seeing you applauding louder than anyone else.\n\nSometimes that’s all a little girl needs.",sign:"Love, Lisa",sampleDesign:"saxophone"},
+{from:"Maggie",...edgeWish,y:-.67,color:'#3677ee',mark:'☾',type:"A Christmas wish",text:"Daddy. ❤️",sign:"Maggie",sampleDesign:"pacifier"},
+{from:"Grandpa Simpson",a:3.88,y:.16,color:'#d62757',mark:'✧',type:"A little wisdom",text:"When I was your age, Christmas cost a nickel and we wore onions on our belts. Now, where was I?\n\nOh, yes.\n\nI’m proud of you, son. I don’t think I say that nearly enough.",sign:"Dad",sampleDesign:"rocker"},
+{from:"Barney",a:2.52,y:-.78,color:'#04866a',mark:'★',type:"A gift of time",text:"You’ve saved me a seat at Moe’s more times than I can count.\n\nThis Christmas, breakfast is on me. Just you and me, a stack of pancakes and absolutely nowhere else to be.\n\nThanks for being my best friend, Homer.",sign:"Barney",sampleDesign:"cocoa"}]
 export function illustrated(item,id){
  const d=design(id)
  return d?{...item,mark:d.id,color:d.color}:item

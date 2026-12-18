@@ -44,8 +44,10 @@ function satin(){
  <path d="M-32-30Q-39-8-30 33M31-27Q36-7 29 33" fill="none" stroke="#fff3ae" stroke-width="2"/>
  <path d="M-25-31Q-5-25 28-27Q-4-38-25-31" fill="#fff6c3"/></g></svg>`
 }
+export const unwrapHints=['Pull the bow →','← Slide the ribbon','Lift the lid ↑']
 export function mountLid(host,name,locked='',group=''){
  const landing=host.classList.contains('landing')
+ const claiming=host.classList.contains('claimTag')
  const tools=document.querySelector('.tools'),header=document.querySelector('header')
  const main=document.querySelector('main')
  main.classList.add('parcel')
@@ -53,11 +55,11 @@ export function mountLid(host,name,locked='',group=''){
  ${landing?'<img class="landingArt" alt="" src="'+ILLUSTRATIONS.foil+'">':textile()}<div class="ribbon length"></div><div class="ribbon across"></div>
  <svg class="thread" width="100%" height="100%" aria-hidden="true"><path/><path/><path/></svg>
  ${landing?'<img class="knot" alt="" src="'+ILLUSTRATIONS.bow+'">':'<div class="knot">'+satin()+'</div>'}
- <div class="labelShadow"><div class="labelPaper">
+ <div class="labelShadow"><div class="paperShade" aria-hidden="true"></div><div class="labelPaper">
  <div class="eyelet"></div><div class="dedication">For</div>
  <div class="ink"><h1 id="who" dir="auto"></h1></div>
  <div class="flourish" aria-hidden="true">✦</div>
- ${locked||'<button id="unseal" aria-label="Open your Christmas wishes"><span id="tip" aria-live="polite"></span></button>'}
+ ${locked||'<button id="unseal" aria-live="polite" aria-atomic="true" aria-description="Drag as shown or tap to open your Christmas wishes">'+unwrapHints[0]+'</button>'}
  </div></div></div></div>`
  $('who').textContent=name
  if(group){
@@ -75,12 +77,12 @@ export function mountLid(host,name,locked='',group=''){
   const short=h<=490||w/h>=1.28
   const size=Math.min(short?w*.46:w*.64,h*(short?.61:.366),350)
   const tagWidth=Math.max(Math.min(w*.78,188),size)
-  const tw=landing?Math.min(short?w*.44:w*.79,290):tagWidth
-  const th=landing?Math.min(short?h*.84:h*.67,365):Math.min(short?h*.77:h*.5,tw*1.42,420)
+  const tw=claiming?Math.min(w*.78,285):landing?Math.min(short?w*.44:w*.79,290):tagWidth
+  const th=claiming?Math.min(h*.84,365):landing?Math.min(short?h*.84:h*.67,365):Math.min(short?h*.77:h*.5,tw*1.42,420)
   const x=w*(short?(w/h<1.28?.26:.32):.465),y=h*(short?.44:.355)
-  const left=landing?(short?w*.703:w*.47):Math.min(w-tw*.545-th*(short?.13:.175),w*(short?.702:.566))
-  const top=Math.min(h-th-tw*.12-Math.max(10,h*.038),h*(short?.22:.55))
-  const ang=landing?-5:short?-7:-10
+  const left=claiming?w*.50:landing?(short?w*.703:w*.47):Math.min(w-tw*.545-th*(short?.13:.175),w*(short?.702:.566))
+  const top=claiming?(h-th)*(short?.48:.69)+18:Math.min(h-th-tw*.12-Math.max(10,h*.038),h*(short?.22:.55))
+  const ang=claiming?-3:landing?-5:short?-7:-10
   const tx=left,ty=top+18
   const styles={'--kx':x,'--ky':y,'--tx':tx,'--ty':ty,'--tw':tw,'--th':th,'--bow':Math.min(w*(short?.51:.93),h*(short?.99:.80),740),'--band':Math.min(w*(short?.115:.183),h*.157,145)}
   for(let [k,v] of Object.entries(styles))host.style.setProperty(k,v+'px')

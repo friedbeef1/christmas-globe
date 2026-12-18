@@ -106,11 +106,12 @@ main.parcel:has(#portal.sealed) #portal{top:0;padding:0}
 .parcel #present{position:absolute;inset:0;width:100%;height:100%;filter:none;perspective:180dvh;perspective-origin:50% 0;cursor:pointer}
 .sealed #present{cursor:default}
 .parcel #present:before{display:none}
+.parcel #present{ --wrapping:radial-gradient(ellipse at 34% 18%,#da303a,transparent 66%),linear-gradient(123deg,#a21229,#bd1329 48%,#820b24);}
 .lidFace{position:absolute;inset:0;overflow:hidden;transform-origin:50% 0;backface-visibility:hidden;
  transform:translateY(calc(-4dvh * var(--lift,0))) rotateX(calc(-91deg * var(--lift,0)));
- background:radial-gradient(ellipse at 34% 18%,#da303a,transparent 66%),linear-gradient(123deg,#a21229,#bd1329 48%,#820b24);
+ background:var(--wrapping);
  box-shadow:inset 0 0 0 2px #fc8c744d,inset 0 0 0 6px #5b00091c,inset 0 0 60px #50041438,0 8px 0 #771323,0 13px 0 #e8a650,0 20px 0 #5e0714,0 42px 40px #2b0206a6}
-.lidFace:before,.labelPaper:before{content:"";pointer-events:none;position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0H150V150H0Z' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E");opacity:.39}
+.lidFace:before,.bookPaper:before,.labelPaper:before{content:"";pointer-events:none;position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0H150V150H0Z' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E");opacity:.39}
 #present svg.foil{position:absolute;inset:0;opacity:.65}
 .lidFace:after{content:'';position:absolute;inset:0;pointer-events:none;
  background:linear-gradient(114deg,transparent 26%,#ffb05918 37%,transparent 44%);border:1px solid #ffffbc55}
@@ -125,8 +126,12 @@ main.parcel:has(#portal.sealed) #portal{top:0;padding:0}
 .thread path{stroke:#874413;stroke-width:5}
 .thread path:nth-child(2){stroke:#ffe7a3;stroke-width:3.6}
 .thread path:nth-child(3){stroke:#ca871a;stroke-dasharray:1 3;stroke-width:3}
-.labelShadow{position:absolute;left:var(--tx);top:calc(var(--ty) - 18px);width:var(--tw);height:var(--th);transform-origin:50% 18px;transform:translateX(-50%) rotate(calc(var(--slant) + var(--x,0)*6deg));filter:drop-shadow(1px 2px 0 #ba8651) drop-shadow(3px 9px 7px #46091c88)}
-.labelPaper{position:relative;width:100%;height:100%;clip-path:polygon(14% 0,86% 0,100% 13%,100% 100%,0 100%,0 13%);border-radius:6px;color:#72212a;background:linear-gradient(118deg,#f5d9a2,#fff7dc 25%,#fff5dd 65%,#f5dcae);display:flex;flex-direction:column;align-items:center;padding:31px 8% 8px;justify-content:center;container-type:inline-size}
+.labelShadow{position:absolute;left:var(--tx);top:calc(var(--ty) - 18px);width:var(--tw);height:var(--th);transform-origin:50% 18px;transform:translateX(-50%) rotate(calc(var(--slant) + var(--x,0)*6deg))}
+/* Keep live lettering out of the filtered shadow layer on rotated tags. */
+.paperShade{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(1px 2px 0 #ba8651) drop-shadow(3px 9px 7px #46091c88)}
+.paperShade:before{display:block;content:"";background:#ba8651}
+.paperShade:before,.labelPaper{width:100%;height:100%;clip-path:polygon(14% 0,86% 0,100% 13%,100% 100%,0 100%,0 13%);border-radius:6px}
+.labelPaper{position:relative;color:#72212a;background:linear-gradient(118deg,#f5d9a2,#fff7dc 25%,#fff5dd 65%,#f5dcae);display:flex;flex-direction:column;align-items:center;padding:31px 8% 8px;justify-content:center;container-type:inline-size}
 .labelPaper:after{position:absolute;inset:6px;content:'';pointer-events:none;border:1px solid #be803d;clip-path:polygon(14% 0,86% 0,100% 13%,100% 100%,0 100%,0 13%);border-radius:3px}
 .eyelet{position:absolute;top:10px;left:calc(50% - 8px);width:16px;height:16px;border:3px solid #d59b45;box-shadow:0 0 0 1px #845011,0 1px 1px 2px #fff4c4,inset 1px 2px 2px #3b0e0e;background:#791b1a;border-radius:50%}
 .eyelet:after{content:'';position:absolute;left:2px;bottom:4px;width:4px;height:18px;border-radius:3px;background:#f6d58d;box-shadow:1px 0 0 1px #90612a;transform-origin:bottom;transform:rotate(-10deg)}
@@ -136,7 +141,6 @@ main.parcel:has(#portal.sealed) #portal{top:0;padding:0}
 .flourish{display:flex;align-items:center;justify-content:center;gap:6px;color:#ae6d22;font-size:16px;height:16px}
 .flourish:before,.flourish:after{content:'';width:calc(var(--tw)*.2);height:1px;background:linear-gradient(90deg,transparent,#ad6d1d)}
 .flourish:after{transform:scaleX(-1)}
-#unseal{font:600 clamp(13px,7.8cqw,18px)/1.2 Sans;color:#63231b;min-height:44px;max-width:100%;touch-action:manipulation}
 .labelPaper .tools{justify-content:center;gap:3px;align-items:center}
 .labelPaper .circle{width:44px;height:44px;background:transparent;color:#8b4324;border:0;backdrop-filter:none}
 #present .circle svg{width:19px;height:19px;stroke:currentColor}
@@ -147,6 +151,9 @@ main.parcel:has(#portal.sealed) #portal{top:0;padding:0}
 #portal.sealed #countdown{display:flex;gap:6px;font:600 clamp(14px,10cqw,24px)/1.1 Fir;color:#81221d}
 #portal.sealed #countdown small{font:600 clamp(8px,4.2cqw,12px) Sans;letter-spacing:0;color:#674119}
 .openDate{font:600 clamp(11px,5.8cqw,15px)/1.25 Sans;margin:0 0 5px;color:#63231b;text-wrap:balance}
+#finishFold{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ min-height:46px;padding:0 18px;border:1px solid #ffdf9899;border-radius:24px;
+ background:#10263bf2;color:#ffefcd;font:600 14px Sans;white-space:nowrap}
 #foldControl{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:10px;background:#10263b;color:#ffefcd;font-size:14px;padding:0 14px;border-radius:24px;white-space:nowrap}
 #foldControl input{accent-color:var(--g);width:clamp(55px,calc(100vw - 250px),170px);height:44px}
 #foldControl select{width:auto;min-height:44px;background:#10263b;color:inherit;font:inherit;border:0;padding:0}
@@ -155,13 +162,36 @@ main.parcel:has(#portal.sealed) #portal{top:0;padding:0}
 .parcel .thread{opacity:calc(1 - var(--r,0))}
 .parcel .eyelet:after{opacity:calc(1 - var(--r,0))}
 .parcel .lidFace{will-change:transform}
-/* Keep the far edge pinned as the wrapping swings away into the screen. */
-#wrap[data-fold] #present{perspective:180vmax;perspective-origin:var(--hinge)}
-#wrap[data-fold] .lidFace{transform-origin:var(--hinge);transform:rotate3d(var(--axis),calc(90deg * var(--lift,0)));
+/* Introduce the greeting once the two leaves have cleared the text. */
+.wrapped.revealing #title{opacity:var(--greeting,1)}
+#wrap[data-fold=flip] .labelShadow{opacity:clamp(0,calc(1.5 - var(--lift,0) * 4),1)}
+/* Flip opens from the top, pivoting on the bottom edge. */
+#wrap[data-fold=flip] #present{perspective:180vmax;perspective-origin:var(--hinge)}
+#wrap[data-fold=flip] .lidFace{transform-origin:var(--hinge);transform:rotate3d(var(--axis),calc(90deg * var(--lift,0)));
  box-shadow:inset 0 0 60px #50041438,0 0 0 3px #ffd981,0 0 0 9px #701329,0 0 34px 12px #010814a6}
-#wrap[data-fold] .lidFace:after{background:linear-gradient(var(--light),#fff1b766,transparent 18%,#4c000c88);
+#wrap[data-fold=flip] .lidFace:after{background:linear-gradient(var(--light),#fff1b766,transparent 18%,#4c000c88);
  opacity:calc(var(--lift,0) * 1.6)}
-#wrap[data-fold=book]{--hinge:100% 50%;--axis:0,-1,0;--light:90deg}
+/* Book opens from the centre. Perspective is local to each outer hinge. */
+.bookPanel{display:none}
+#wrap[data-fold=book]{--part:clamp(0,calc((var(--lift,0) - .12) / .88),1)}
+#wrap[data-fold=book] #present{perspective:none}
+#wrap[data-fold=book] .bookPanel{
+ display:block;position:absolute;top:0;bottom:0;width:50%;overflow:hidden;pointer-events:none;
+ transform-origin:var(--edge) 50%;transform:perspective(180vmax) rotateY(calc(var(--swing) * var(--part)));
+ box-shadow:0 0 calc(22px * var(--part)) #100916aa;backface-visibility:hidden
+}
+.bookLeft{left:0;--edge:0%;--swing:90deg;--shade:90deg}
+.bookRight{right:0;--edge:100%;--swing:-90deg;--shade:-90deg}
+.bookPaper{position:absolute;inset:0 auto 0 0;width:200%;background:var(--wrapping)}
+.bookRight .bookPaper{left:-100%}
+.bookPanel:after{content:'';position:absolute;inset:0;opacity:min(1,calc(var(--part) * 3));
+ background:linear-gradient(var(--shade),#49001688,transparent 50%,#ffd17b35 96%,#f9cc85 100%)}
+#wrap[data-fold=book] .lidFace{
+ background:none;box-shadow:none;transform:translateY(calc(-33dvh * var(--lift,0)));
+ opacity:clamp(0,calc(1.25 - var(--lift,0) * 3.6),1)
+}
+#wrap[data-fold=book] .lidFace:before,#wrap[data-fold=book] .lidFace:after{content:none}
+#wrap[data-fold=book] .lidFace>.foil{opacity:0}
 #wrap[data-fold=flip]{--hinge:50% 100%;--axis:1,0,0;--light:180deg}
 #wrap[data-fold=book] .across{transform:translateY(-50%) translateX(calc(103% * var(--x,0)))}
 #wrap[data-fold=flip] .length{transform:translateX(-50%) translateY(calc(103% * var(--r,0)))}
@@ -230,50 +260,99 @@ main:not(.static) #stage{animation:none!important}
 #album svg{flex:none}
 @media(max-width:380px){#album{padding-inline:11px}.wishFilters button{font-size:12px}.inside .row{gap:7px}}
 
-/* Keep the tap instruction beside an independent manual turn control. */
-#hint{max-width:100%}
-#hint:has(.tapCue){padding:0 10px;gap:6px;justify-content:center}
-.tapCue{font:500 clamp(17px,4.7vw,21px)/1.16 Fir,serif;text-align:center;color:#fff6e5;text-shadow:0 1px 6px #071322;text-wrap:balance}
+/* The turn controls frame the instruction. Reserve a separate row for each action. */
+.treeActions{display:flex;justify-content:center;align-items:center;gap:clamp(8px,2.4vw,17px);max-width:100%;min-height:44px}
+.treeActions .turn:not([hidden]){display:flex;position:static;flex:none;width:44px;height:44px;border-color:#ffe0a24d;color:#ffdd99}
+#hint{min-width:0;text-align:center;justify-content:center}
+.tapCue{font:500 clamp(17px,4.75vw,21px)/1.16 Fir,serif;color:#fff6e5;text-shadow:0 1px 6px #071322;text-wrap:balance}
 .tapCue em{font-style:normal;color:var(--g);white-space:nowrap}
-#turnWish{min-height:44px;min-width:44px;flex:none;margin:-11px 0;padding:0 5px;gap:5px;color:var(--g);font:550 14px/1.2 Sans;border-radius:9px}
-#hint #turnWish svg{color:inherit;stroke-width:1.4}
-@media(hover:hover){#turnWish:hover{color:#fff6e5}}
-@media(max-width:370px){#turnWish span{display:none}}
-@media(max-height:600px) and (orientation:landscape){.tapCue{font-size:clamp(16px,2.1vw,19px)}}
-@media(max-height:700px){#turnWish{margin:-12px 0 -6px}}
-@media(max-height:510px) and (max-aspect-ratio:1/1){#turnWish{margin:-17px 0 -4px}}
-
-
-/* Keep the recipient's wishes between the arrows. The new tree has its own row. */
-.treeActions{display:flex;justify-content:center;align-items:center;gap:15px;max-width:100%}
 #sendNext{color:var(--g);font:550 14px/1.25 Sans;min-height:44px;padding-inline:6px;gap:7px;text-shadow:inherit}
 #sendNext svg{width:17px;height:17px}
 #sendNext span{text-decoration:underline;text-decoration-color:#ffda948c;text-underline-offset:4px}
 #sendNext:hover span{text-decoration-color:currentColor}
-footer:has(#sendNext:not([hidden])){
- --safe:max(6px,env(safe-area-inset-bottom));
- gap:0;top:min(calc(var(--cy) + var(--size)*.52),calc(100dvh - 136px - var(--safe)))
+main{--safe:max(9px,env(safe-area-inset-bottom));--reserve:calc(166px + var(--safe))}
+main footer{gap:0;bottom:var(--safe)}
+.treeActions{margin-bottom:clamp(4px,calc(5dvh - 25px),11px)}
+#sendNext{margin-top:clamp(0px,calc(100dvh - var(--cy) - var(--size)*.46 - 163px - var(--safe)),30px)}
+@media(orientation:portrait),(min-height:601px){
+ main{
+  --size:min(97vw,64dvh,calc(100dvh - 272px - var(--safe)));
+  --cy:min(48.5dvh,calc(100dvh - var(--size)*.46 - var(--reserve)))
+ }
+ main footer{top:calc(var(--cy) + var(--size)*.46 + 19px)}
 }
-footer:has(#sendNext:not([hidden])) .treeActions{margin:12px 0 3px}
-@media(max-width:440px),(orientation:landscape) and (max-height:600px){
- .treeActions .turn{width:44px;height:44px}
+@media(max-aspect-ratio:1/1) and (min-aspect-ratio:3/5){
+ main{--size:min(57dvh,calc(100dvh - 272px - var(--safe)))}
 }
-@media(orientation:portrait) and (max-height:620px){
- /* Leave clearance between the globe base and the two rows below the tap cue. */
- :root{--size:min(97vw,56dvh,calc(100dvh - 248px))}
+@media(max-aspect-ratio:3/5){
+ main{--cy:min(51dvh,calc(100dvh - var(--size)*.46 - var(--reserve)))}
+ #sendNext{margin-top:min(16px,max(0px,calc(100dvh - var(--cy) - var(--size)*.46 - 163px - var(--safe))))}
+}
+@media(orientation:portrait) and (max-height:820px){
+ main{--size:min(94vw,57dvh,calc(100dvh - 300px - var(--safe)))}
+ #title .eyebrow{display:none}
 }
 @media(max-width:374px){
  .tapCue{font-size:15px}
  #sendNext{font-size:13px}
 }
 @media(max-height:600px) and (orientation:landscape){
- footer:has(#sendNext:not([hidden])){top:auto;bottom:var(--safe)}
- footer:has(#sendNext:not([hidden])) .treeActions{margin:8px 0 0}
+ main footer{top:auto}
+ .tapCue{font-size:clamp(15px,2.1vw,19px)}
+ .treeActions{gap:6px}
+ #sendNext{margin-top:clamp(0px,calc(8dvh - 30px),14px)}
 }
-@media(orientation:landscape) and (max-width:460px){
+@media(orientation:landscape) and (max-width:620px){
  #sendNext{font-size:13px;padding:0}
  #sendNext svg{display:none}
- #turnWish svg{display:block}
  #title{top:22%}
  #title .eyebrow{display:none}
+ .tapCue em{white-space:normal}
+ .treeActions{gap:2px}
 }
+/* Short windows need room for the globe even a pixel either side of square.
+   Centre the greeting and actions together beside it. Keep the bottom row for gestures. */
+@media(max-height:550px) and (min-aspect-ratio:3/4) and (max-aspect-ratio:3/2){
+ main{
+  --size:min(62vw,calc(100dvh - 112px - env(safe-area-inset-bottom)));
+  --cy:calc(50dvh - env(safe-area-inset-bottom)*.5);
+  --row-bottom:max(6px,env(safe-area-inset-bottom));
+  display:grid;grid-template-columns:62% 36%;grid-template-rows:1fr auto auto 1fr
+ }
+ #stage{left:31%}
+ #stage #simple{max-width:95%}
+ main #title,main footer{
+  position:static;grid-column:2;width:100%;padding:0
+ }
+ main #title{grid-row:2;margin-bottom:clamp(7px,calc(10dvh - 25px),16px)}
+ #title .eyebrow{display:none}
+ #title h1{font-size:min(6.2vw,6.2dvh);line-height:1.04}
+ #title h1 em{display:block;font-size:1.32em;line-height:1.07;margin:4px auto 0;overflow-wrap:anywhere}
+ #title h1 em.longName{font-size:min(4.8vw,5.1dvh);line-height:1.16}
+ main footer{grid-row:3;gap:7px;z-index:1}
+ main footer #album,main footer #sendNext{max-width:100%;margin:0;font-size:clamp(13px,3vw,15px)}
+ main footer #album{padding-inline:8px;width:min(100%,152px)}
+ main footer #sendNext{padding:0;font-size:clamp(12px,3.64vw,14px)}
+ #album svg,#sendNext svg{display:none}
+ #sendNext span{text-wrap:balance;line-height:1.5}
+ main .treeActions{position:absolute;bottom:var(--row-bottom);left:54px;right:54px;gap:3px;margin:0;justify-content:space-between}
+ .tapCue{font-size:clamp(15px,4.5vw,19px)}
+ .tapCue em{white-space:normal}
+ main #zoomButtons{left:5px;right:5px;top:auto;bottom:var(--row-bottom);display:flex;flex-direction:row-reverse;justify-content:space-between;pointer-events:none}
+ main #zoomButtons button{pointer-events:auto;border-color:transparent;background:none;backdrop-filter:none}
+ #resetView,#allowMotion,#skipMotion{padding-inline:0;font-size:12px;margin:0}
+}
+@media(max-height:550px) and (aspect-ratio < 3/4){
+ main{--size:min(92vw,calc(100dvh - 243px - var(--safe)));--reserve:calc(148px + var(--safe))}
+ main footer{top:calc(var(--cy) + var(--size)*.46 + 10px)}
+ main #zoomButtons{top:68px;bottom:auto}
+ #title h1{font-size:min(5dvh,6vw)}
+ #title h1 em{display:inline}
+}
+#portal .usageChoice,.usageChoice{display:flex;gap:10px;align-items:center;justify-content:center;min-height:44px;font:600 15px/1.3 Sans;margin:10px 0 0;text-align:left;cursor:pointer}
+#portal .usageChoice input,.usageChoice input{flex:none;width:21px;height:21px;min-height:0;margin:0;padding:0;appearance:auto}
+
+.countSettings small,.wishPrivacy small,#portal .countSettings small{display:block;font-size:14px;line-height:1.45;margin:5px auto}
+.countSettings small[role=status],#portal .countSettings small[role=status]{font-weight:600}
+.wishPrivacy{margin:18px auto 0}
+.wishPrivacy strong{font:600 21px/1.2 Fir}

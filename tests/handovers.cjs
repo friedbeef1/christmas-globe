@@ -40,7 +40,7 @@ const shot=async (p,id)=>{
  const hit=async(p,id,target,label)=>{await tap(p,'#'+id);if(label)await snap(p,label,target);else if(target)await show(p,target)}
  const start=async link=>{let p=await page();await p.goto(link);return p}
  const p=await start(url);await snap(p,'home','#newGift')
- await tap(p,'#newGift');await p.fill('#sender','James');await p.fill('#name','June')
+ await tap(p,'#newGift');await p.fill('#sender','Avery');await p.fill('#name','June')
  await p.selectOption('#zone',zone);await p.fill('#group','Class of 96')
  await snap(p,'setup','#make:enabled')
  await hit(p,'make','#copyOwner','private')

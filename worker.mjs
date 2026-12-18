@@ -1,3 +1,4 @@
+import {allowed,configured,namespace,totals} from './totals.mjs'
 import {DurableObject} from 'cloudflare:workers'
 import {inbox,validReport} from './reports.mjs'
 import {storage} from './service.mjs'
@@ -12,14 +13,19 @@ export class ChristmasGifts extends DurableObject {
  constructor(ctx,env){super(ctx,env);this.opts={requireEncryption:true}}
  get reports(){return this.incoming??=inbox(this.ctx.storage)}
  async feedback(op,data){return this.reports.submit(op,data)}
- async alarm(){await this.reports.alarm()}
+ get counters(){return this.aggregate??=totals(this.ctx.storage,this.env.GLOBE_GA4)}
+ async increment(action){await this.counters.increment(action)}
+ async alarm(){
+  if(this.ctx.id.equals(this.env.GIFTS.idFromName(namespace)))return this.counters.flush()
+  await this.reports.alarm()
+ }
  handle(op,data){
   this.act??=storage(this.ctx.storage.sql,this.opts)
   try{return {ok:true,result:this.ctx.storage.transactionSync(()=>this.act(op,data))}}
   catch(e){return {ok:false,status:e.status||500,message:e.status?e.message:'Unable to load or save your gift. Please try again.'}}
  }
 }
-async function handler(request,env){
+async function handler(request,env,ctx){
  const u=new URL(request.url)
  const method=request.method
  const local=u.hostname==='127.0.0.1'&&!env.REVISION
@@ -27,7 +33,18 @@ async function handler(request,env){
  if(method==='GET'&&u.pathname==='/version')return json({revision:env.REVISION||'local'})
  if((method==='GET'||method==='HEAD')&&u.pathname==='/')
   return new Response(method==='HEAD'?null:globe,{headers:{...headers,'Content-Type':'text/html;charset=utf-8','X-Christmas-Revision':env.REVISION||'local'}})
- const op=u.pathname.match(/^\/api\/(report|report-status|view|claim|thanks|tree|sharedList|signers|review|requireApproval|approvalSummary|disableApproval|approve|moderate|schedule|create|add|update|withdraw|destroy)$/)?.[1]
+ if(u.pathname.startsWith('/api/count/')){
+  if(!await allowed(request,u))return denied()
+  if(!local&&configured(env.GLOBE_GA4)){
+   const action=u.pathname.slice('/api/count/'.length)
+   ctx.waitUntil((async()=>{
+    const limit=await env.WRITES.limit({key:'counts:'+request.headers.get('CF-Connecting-IP')})
+    if(limit.success)await env.GIFTS.getByName(namespace).increment(action)
+   })().catch(()=>{}))
+  }
+  return new Response(null,{status:204,headers})
+ }
+ const op=u.pathname.match(/^\/api\/(report|report-status|view|claim|thanks|tree|sharedList|signers|review|requireApproval|approvalSummary|disableApproval|approve|moderate|schedule|resolve|create|add|update|withdraw|destroy)$/)?.[1]
  if(!op)return json({error:'Page unavailable.'},404)
  if(method!=='POST'||request.headers.get('origin')!==u.origin||request.headers.get('content-type')!=='application/json')return denied()
  if(!request.body||Number(request.headers.get('content-length'))>16384)return json({error:'This entry is too large. Please send only your name, ornament and wish.'},413)
@@ -57,6 +74,6 @@ async function handler(request,env){
  const result=await env.GIFTS.getByName('globe-gifts-v1').handle(op,data)
  return result.ok?json(result.result):json({error:result.message},result.status)
 }
-export default {async fetch(request,env){
- try{return await handler(request,env)}catch{return json({error:'Temporary interruption. Please try again.'},503)}
+export default {async fetch(request,env,ctx){
+ try{return await handler(request,env,ctx)}catch{return json({error:'Temporary interruption. Please try again.'},503)}
 }}

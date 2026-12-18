@@ -31,6 +31,7 @@ function christmas(zone,now){
 
 export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
  sql.exec(`CREATE TABLE IF NOT EXISTS gifts(owner TEXT PRIMARY KEY,invite TEXT UNIQUE,gift TEXT UNIQUE,uid TEXT,name TEXT,opens INTEGER,zone TEXT,sender TEXT NOT NULL DEFAULT '');
+ CREATE TABLE IF NOT EXISTS tree_links(owner TEXT NOT NULL REFERENCES gifts(owner) ON DELETE CASCADE,role TEXT NOT NULL,lookup TEXT PRIMARY KEY,box TEXT NOT NULL,UNIQUE(owner,role));
  CREATE TABLE IF NOT EXISTS moderated_gifts(owner TEXT PRIMARY KEY REFERENCES gifts(owner) ON DELETE CASCADE);
  CREATE TABLE IF NOT EXISTS gift_crypto(owner TEXT PRIMARY KEY REFERENCES gifts(owner) ON DELETE CASCADE,pub TEXT NOT NULL,proof TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS notes(id TEXT PRIMARY KEY,owner TEXT REFERENCES gifts(owner) ON DELETE CASCADE,author TEXT,kind TEXT,body TEXT,photo TEXT);
@@ -62,6 +63,12 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
  const missing=()=>fail(404,'This private link is unavailable. Check the link or ask the organiser.')
  function act(op,b){
  const now=Date.now()
+ if(op==='resolve'){
+  if(typeof b.lookup!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(b.lookup))missing()
+  const row=stmt('SELECT l.role,l.box,g.owner,g.invite,g.gift FROM tree_links l JOIN gifts g ON g.owner=l.owner WHERE l.lookup=?').get(b.lookup)
+  if(!row)missing()
+  return {role:row.role,box:row.box,key:row.role==='join'?row.invite:row.role==='gift'?row.gift:row.owner}
+ }
  if(op==='create'||op==='schedule'){
  // Zero is reserved for explicitly requested private test trees. Never
  // derive the mode of an existing gift from a request or client clock.
@@ -80,6 +87,17 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
  const name=clean(b.name,36),sender=clean(b.sender,36)
  if(b.group!==undefined&&(typeof b.group!=='string'||b.group.length>24||/[\r\n]/.test(b.group)))fail(400,'Use up to 24 characters for the group name.')
  const group=b.group?.trim()||''
+ const roles=['owner','join','gift']
+ const compact=b.links!==undefined
+ if(compact){
+  if(!encrypted||!b.shareProof||!b.request||!b.links||typeof b.links!=='object'||Object.keys(b.links).length!==3)missing()
+  const seen=new Set()
+  for(const role of roles){
+   const {lookup,box}=b.links[role]||{}
+   if(typeof lookup!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(lookup)||seen.has(lookup)||typeof box!=='string'||!/^[A-Za-z0-9_-]{150,440}$/.test(box))missing()
+   seen.add(lookup)
+  }
+ }
  // A private, random attempt token makes a retry safe after a dropped response.
  let owner=key(),join=key(),gift=key()
  if(b.request!==undefined){
@@ -88,6 +106,9 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
   const prior=stmt('SELECT * FROM gifts WHERE owner=?').get(owner)
   if(prior){
    if(sharing(owner)!==b.shareProof||allowsReview(owner)!==(b.moderated===true)||protection(owner)?.pub!==b.pub||protection(owner)?.proof!==b.proof||prior.name!==name||prior.sender!==sender||prior.zone!==zone||prior.opens!==when||prior.group_name!==group)fail(409,'Please start a new tree.')
+   const saved=stmt('SELECT role,lookup FROM tree_links WHERE owner=?').all(owner)
+   if(saved.length!==(compact?3:0)||saved.some(r=>b.links[r.role].lookup!==r.lookup))fail(409,'Please start a new tree.')
+   if(compact)return {compact:true}
    return {owner,join:prior.invite,gift:prior.gift}
   }
  }
@@ -95,6 +116,13 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
  if(encrypted)stmt('INSERT INTO gift_crypto(owner,pub,proof) VALUES(?,?,?)').run(owner,b.pub,b.proof)
  if(encrypted&&b.moderated===true)stmt('INSERT INTO moderated_gifts(owner) VALUES(?)').run(owner)
  if(encrypted&&b.shareProof)stmt('INSERT INTO sharing_keys(owner,proof) VALUES(?,?)').run(owner,b.shareProof)
+ if(compact){
+  for(const role of roles){
+   const {lookup,box}=b.links[role]
+   stmt('INSERT INTO tree_links(owner,role,lookup,box) VALUES(?,?,?,?)').run(owner,role,lookup,box)
+  }
+  return {compact:true}
+ }
  return {owner,join,gift}
  }
  if(typeof b.key!=='string'||!/^[a-f0-9]{48}$/.test(b.key))missing()

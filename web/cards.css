@@ -1,6 +1,7 @@
 /* Christmas Globe · R2 stationery */
 main:has(#portal.cards:not([hidden])){background:#091d32 url("SKY_URL") center/cover}
-main:has(#portal.cards:not([hidden])) :is(#land,#flakes,header #sound){display:none}
+main:has(#portal.cards:not([hidden])) :is(#land,#flakes){display:none}
+main:has(#portal.cards:not([hidden])):not(:has(#claimGift,#unwrapGift,#greeting,#portal #simulate)) header #sound[aria-pressed=false]{display:none}
 #cardStars{display:none;position:absolute;inset:0;pointer-events:none}
 main:has(#portal.cards:not([hidden])) #cardStars{display:block}
 #cardStars img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -60,6 +61,7 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
 #portal.landing .ink{flex:1 1 auto;width:100%;max-height:24%}
 #portal.landing .dedication{font-size:10px;letter-spacing:.11em}
 #portal.landing .primary,#unseal{background:#862031;color:#fff8e5;width:100%;font-size:16px;min-height:46px;border-radius:30px;padding:5px 11px}
+#unseal{display:block;touch-action:none;font:700 clamp(13px,8cqw,16px)/1.2 TagInk,sans-serif;padding-inline:5px;text-align:center;white-space:nowrap;transition:none}
 #portal.landing .labelPaper p{font:540 15px/1.35 Sans;margin:2px 0 8px}
 #portal.landing .quiet{color:#64251b;min-height:44px}
 #portal.landing .tools{position:absolute;right:14px;top:13px}
@@ -110,7 +112,7 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
 }
 
 
-@media(max-width:540px){
+@media(max-width:540px) and (min-height:551px){
  main:has(#zoomButtons:not([hidden])) #title{padding-inline:45px}
  #title .eyebrow:before,#title .eyebrow:after{width:16px}
 }
@@ -132,7 +134,7 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
 #portal.cards #groupHelp{display:block;margin:4px 0 0;text-align:left;font-size:13px}
 .groupName{color:#88471c;font:600 23px/1.12 Display;text-align:center;margin:5px auto 10px;overflow-wrap:anywhere;text-wrap:balance}
 #draft .groupName{text-align:start;font:700 15px/1.2 Sans;margin:0 0 7px}
-.labelPaper .groupName{font:680 clamp(12px,6.5cqw,17px)/1.16 Sans;color:#75222a;margin:3px 0 8px;max-width:100%}
+.labelPaper .groupName{font:700 clamp(12px,6.5cqw,17px)/1.16 TagInk,sans-serif;color:#75222a;margin:3px 0 8px;max-width:100%}
 @media(max-height:510px){
  .labelPaper .groupName{font-size:12px;margin:1px 0 4px}
 }
@@ -278,3 +280,15 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
 .inside a.sourceLink{color:#105342;font-weight:650;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
 #content .sourceInfo{margin:16px 0 12px;line-height:1.6}
 .sourceInfo strong{font:600 20px/1.2 Display;color:#143e35}
+
+#portal.claimTag .claimWarning,#portal.claimTag #issue{font:530 13px/1.28 Sans;max-width:100%;margin:4px 0;overflow-wrap:anywhere}
+#portal.claimTag #issue:empty{display:none}
+#portal.claimTag .ink{min-height:26px;max-height:22%}
+#portal.claimTag #issue:not(:empty){color:#912218}
+#portal.claimTag:has(#issue:not(:empty)) .claimWarning{display:none}
+@media(max-height:490px){
+ #portal.claimTag .labelPaper{padding:34px 10px 4px}
+ #portal.claimTag .claimWarning,#portal.claimTag #issue{font-size:12px;margin:2px 0}
+ #portal.claimTag .groupName{margin:0;font-size:12px}
+ #portal.claimTag .primary,#portal.claimTag .quiet{font-size:14px;min-height:40px}
+}

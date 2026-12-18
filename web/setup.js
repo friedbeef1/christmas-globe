@@ -1,3 +1,4 @@
+import {count as recordAction} from './counts.mjs'
 import {action,btn,date,esc,form,local,primary,read,remember,yearOf} from './cards.js'
 const $=id=>document.getElementById(id)
 
@@ -80,6 +81,8 @@ export function create({api,go,key,practiceData,beginPractice},resume=false,pers
     result=await api('create',data)
    }
    remember(pendingKey,null)
+   recordAction('trees_created')
+   if(personal&&history.state?.recipient)recordAction('recipient_creations')
    if(personal){history.replaceState({personal:true},'','#'+result.owner);location.reload();return}
    if(remember('new',result.owner))go(result.owner)
    else{history.replaceState({created:true},'','#'+result.owner);location.reload()}
@@ -97,7 +100,7 @@ export function create({api,go,key,practiceData,beginPractice},resume=false,pers
   const pending=JSON.parse(read(pendingKey)||'null')
   const same=pending&&Object.keys(data).every(field=>data[field]===(pending[field]??''))
   const reuse=same&&pending.pair
-  return submit({...data,request:reuse?pending.request:key(),pair:reuse?pending.pair:await WishLock.generate()})
+  return submit({...data,short:reuse?pending.short:WishLock.shortKey(),request:reuse?pending.request:key(),pair:reuse?pending.pair:await WishLock.generate()})
  })
  const pending=JSON.parse(read(pendingKey)||'null')
  if(pending&&!resume){

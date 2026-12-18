@@ -9,7 +9,7 @@ export function validReport(op,data){
  if(op==='report-status')return Object.keys(data).length===1
  const t=data.text
  return op==='report'&&Object.keys(data).length===2&&typeof t==='string'&&t.length<=1200&&!!t.trim()&&
-  !/https?:\/\/|(?:^|\s)www\.|[a-f0-9]{48}|#reminder-|[\0-\x08\x0b\x0c\x0e-\x1f\x7f]/i.test(t)
+  !/https?:\/\/|(?:^|\s)www\.|[a-f0-9]{48}|s[A-Za-z0-9_-]{32}|#reminder-|[\0-\x08\x0b\x0c\x0e-\x1f\x7f]/i.test(t)
 }
 export function reportHandler(store,deliver){
  const db=store.sql

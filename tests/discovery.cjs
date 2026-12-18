@@ -20,7 +20,7 @@ const executablePath=process.env.CHROME_BIN
    await p.waitForSelector('#stage .hit:visible')
    await p.waitForSelector('#wrap',{state:'hidden'})
    const hint=()=>p.innerText('#hint')
-   assert.equal(await p.innerText('#hint .tapCue'),count===1?'Tap the glowing ornament to open your wish':'Tap a glowing ornament to open a wish')
+   assert.equal(await p.innerText('#hint .tapCue'),count===1?'Tap the glowing ornament':'Tap a glowing ornament')
    const poses=()=>p.locator('.hit').evaluateAll(h=>h.map(b=>b.hidden?null:b.style.transform))
    const before=await poses()
    if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/tree-'+count+(reduced?'-still':'')+'.png'})
@@ -50,10 +50,16 @@ const executablePath=process.env.CHROME_BIN
     for(const [width,height] of [[320,568],[844,390],[390,844]]){
      await p.setViewportSize({width,height});await p.clock.runFor(90)
      const cue=await p.locator('#hint').boundingBox(),album=await p.locator('#album').boundingBox()
+     const left=await p.locator('#prev').boundingBox(),right=await p.locator('#next').boundingBox()
+     assert(left.x+left.width<=cue.x&&cue.x+cue.width<=right.x)
      assert(cue.x>=0&&cue.x+cue.width<=width+1&&cue.y+cue.height<=album.y&&album.y+album.height<=height+1)
      if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/cue-'+width+'.png'})
     }
-    await p.tap('#turnWish');await p.clock.runFor(650)
+    for(const direction of ['next','prev']){
+     const start=await poses()
+     await p.tap('#'+direction);await p.clock.runFor(650)
+     assert.notDeepEqual(await poses(),start)
+    }
     assert.match(await hint(),/glowing ornament/)
    }
    if(count===1||count===2){

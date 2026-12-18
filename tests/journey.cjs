@@ -17,7 +17,12 @@ const shot=async (p,id)=>{
  async function page(width=390,height=844){
   const p=await b.newPage({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce',timezoneId:zone})
   p.setDefaultTimeout(6500);p.on('pageerror',e=>errors.push(e.message))
-  await p.addInitScript(()=>{window.open=u=>{window.intent=u};Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{if(window.block)throw Error();window.copied=t}}})})
+  await p.addInitScript(()=>{const open=window.open.bind(window);window.open=(u,...opts)=>{if(new URL(u).origin==='https://calendar.google.com')return open(u,...opts);window.intent=u};Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{if(window.block)throw Error();window.copied=t}}})})
+  // A real new tab, intercepted before any fixture data can leave Chromium.
+  await p.context().route('https://calendar.google.com/**',r=>{
+   if(r.request().headers().referer)errors.push('Calendar referrer leaked')
+   return r.fulfill({contentType:'text/html',body:'<title>Calendar handoff</title>'})
+  })
   await p.route('**/*',r=>{
    const u=new URL(r.request().url())
    if(u.origin!=='https://globe.example'){errors.push('External request');return r.abort()}
@@ -33,7 +38,7 @@ const shot=async (p,id)=>{
  try{
  const p=await page(344,882);await p.goto(url);await show(p,'#newGift');await shot(p,'entry')
  await tap(p,'#newGift');await tap(p,'#make');await show(p,'#senderError');assert(await p.locator('#sender').evaluate(e=>e===document.activeElement))
- await p.fill('#sender','James');await p.fill('#name','June');await p.selectOption('#zone',zone)
+ await p.fill('#sender','Avery');await p.fill('#name','June');await p.selectOption('#zone',zone)
  const group='Class of 96'
  assert.equal(await p.locator('#group').count(),1)
  assert.equal(await p.getAttribute('#group','placeholder'),'e.g. Our Little Circle, Family')
@@ -42,10 +47,29 @@ const shot=async (p,id)=>{
  await p.fill('#group',group)
  await shot(p,'setup');drop='create';await tap(p,'#make');await show(p,'#copyOwner')
  assert.equal(db.prepare('select count(*) n from gifts').get().n,1)
- const owner=p.url(),view=()=>call('view',{key:new URL(owner).hash.slice(1).split('.')[0]}),{when,pub}=view(),join=(await p.evaluate(async ({link,info})=>(await WishLock.request('view',{key:link},async()=>info)).join,{link:new URL(owner).hash.slice(1),info:view()})),gift=view().gift+'.'+owner.split('.')[owner.split('.').length-1]
+ const owner=p.url(),ownerKey=await p.evaluate(()=>WishLock.parts(location.hash.slice(1))[0])
+ const view=()=>call('view',{key:ownerKey}),{when,pub,join:joinKey,gift:giftKey}=view()
+ const {join,gift}=await p.evaluate(async info=>WishLock.request('view',{key:location.hash.slice(1)},async()=>info),view())
+ for(const fragment of [new URL(owner).hash.slice(1),join,gift])assert.match(fragment,/^s[A-Za-z0-9_-]{32}$/)
  await p.setViewportSize({width:390,height:844});await shot(p,'private');assert.equal(await p.locator('#inviteMessage').count(),0)
  await tap(p,'#copyOwner');await show(p,'#continueGift');assert(await p.evaluate(o=>window.copied===o,owner))
  await tap(p,'#continueGift');await show(p,'#inviteMessage.primary');await shot(p,'invite')
+ async function openCalendar(tab){
+  const popup=tab.context().waitForEvent('page',{timeout:5000})
+  await tap(tab,'#googleCalendar')
+  const editor=await popup
+  await editor.waitForLoadState()
+  assert.equal(await editor.title(),'Calendar handoff')
+  assert(await editor.evaluate(()=>window.opener===null))
+  const link=new URL(editor.url())
+  await editor.close()
+  assert.equal(link.pathname,'/calendar/render')
+  assert.equal(link.searchParams.get('action'),'TEMPLATE')
+  assert.equal(link.searchParams.get('ctz'),zone)
+  assert(!link.searchParams.has('add'))
+  assert.match(await text(tab,'#calendarStatus'),/Save/)
+  return link
+ }
  const calendar=async (tab,organiser)=>{
   assert.equal(await tab.locator('#remind').count(),1)
   const close=async()=>{await tap(tab,'#dismissReminder');await tab.waitForSelector('dialog[open]',{state:'hidden'})}
@@ -68,12 +92,11 @@ const shot=async (p,id)=>{
   const file=fs.readFileSync(await (await download).path(),'utf8').replace(/\r\n /g,'')
   assert.match(file,/BEGIN:VALARM/);assert.match(file,/DTSTART:20261225T010000Z/)
   assert(file.includes(organiser?'SUMMARY:Share Christmas wishes':'SUMMARY:Open your Christmas wishes'))
-  assert(!file.includes('June')&&!file.includes('James')&&!file.includes(group))
+  assert(!file.includes('June')&&!file.includes('Avery')&&!file.includes(group))
   const shortcut=file.match(/URL:(https:[^\r]+)/)[1]
   assert(shortcut.startsWith(url+'#reminder-'))
   if(organiser)await tab.check('#includeName')
-  await tap(tab,'#googleCalendar')
-  const link=new URL(await tab.evaluate(()=>window.intent))
+  const link=await openCalendar(tab)
   assert.equal(link.origin,'https://calendar.google.com')
   assert.equal(link.searchParams.get('dates'),'20261225T010000Z/20261225T011500Z')
   assert.equal(link.searchParams.get('text'),organiser?'Share June’s Christmas wishes':'Open your Christmas wishes')
@@ -81,10 +104,10 @@ const shot=async (p,id)=>{
   for(const key of [owner.split('#')[1],gift,join])assert(!file.includes(key)&&!decodeURIComponent(link.href).includes(key))
   await close()
   const other=await page();await other.goto(shortcut);await show(other,'#reminderHelp')
-  assert(!/June|James|Class of 96/.test(await text(other,'#portal')))
+  assert(!/June|Avery|Class of 96/.test(await text(other,'#portal')))
   await other.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('Storage unavailable')}}))
-  await other.goto(before);await show(other,'#remind');await tap(other,'#remind');await tap(other,'#googleCalendar')
-  const noLink=await other.evaluate(()=>new URL(window.intent).searchParams.get('details'))
+  await other.goto(before);await show(other,'#remind');await tap(other,'#remind')
+  const noLink=(await openCalendar(other)).searchParams.get('details')
   assert(!noLink.includes('http')&&!noLink.includes('June'))
   await other.close()
   await tab.goto(shortcut);await show(tab,organiser?'#inviteMessage':'#countdown')
@@ -103,7 +126,7 @@ const shot=async (p,id)=>{
   else{
    assert.equal(await text(p,'#whatsapp'),'Open WhatsApp')
    assert.match(body,/midnight on 25 Dec 2026, Kuala Lumpur time/)
-   assert.match(body,/With love, James/)
+   assert.match(body,/With love, Avery/)
   }
   await shot(p,invite?'friends':'ready')
   for(const [width,height] of [[320,700],[844,390],[1366,840],[390,844]]){
@@ -161,8 +184,8 @@ const shot=async (p,id)=>{
   assert.equal(intent.origin+intent.pathname,'https://wa.me/')
   const msg=intent.searchParams.get('text')
   assert(msg.includes('June')&&msg.includes(group)&&msg.endsWith(url+'#'+join))
-  assert(!['James','Mei','lake','Revised wish',owner,gift].some(s=>msg.includes(s)))
-  assert.deepEqual(msg.match(/[a-f0-9]{48}/g),[join.split('.')[0]])
+  assert(!['Avery','Mei','lake','Revised wish',owner,gift].some(s=>msg.includes(s)))
+  assert.doesNotMatch(msg,/[a-f0-9]{48}/)
   return msg
  }
  const inviteAgain=await forward()
@@ -210,10 +233,10 @@ const shot=async (p,id)=>{
  assert(!/Revised wish|lake|cabin/.test(await text(p,'#portal')))
  await tap(p,'#backHub');await show(p,'#giftMessage')
  await tap(w,'#newTree');await show(w,'#sender');assert.equal(await w.inputValue('#name'),'');assert.equal(await w.inputValue('#sender'),'')
- const g=await page();await g.goto(url+'#'+gift);await show(g,'#countdown');await shot(g,'locked');assert(!call('view',{key:gift.split('.')[0]}).notes)
+ const g=await page();await g.goto(url+'#'+gift);await show(g,'#countdown');await shot(g,'locked');assert(!call('view',{key:giftKey}).notes)
  await g.setViewportSize({width:690,height:768});await g.waitForTimeout(400)
  assert(await g.isVisible('#countdown')&&!await g.isVisible('#unseal')&&!await g.isVisible('#album'))
- assert(!call('view',{key:gift.split('.')[0]}).notes)
+ assert(!call('view',{key:giftKey}).notes)
  await g.setViewportSize({width:390,height:844})
  console.log('PASS unfolding before Christmas keeps the countdown and withholds wishes')
  // Reuse the original recipient URL after inviting another friend, right up to the deadline.
@@ -228,7 +251,7 @@ const shot=async (p,id)=>{
  await tap(fresh,'#review');await tap(fresh,'#submitNote');await show(fresh,'#editWish')
  await tap(fresh,'#copyEdit');const laterEdit=await fresh.evaluate(()=>window.copied)
  assert.equal(view().count,2)
- assert(!call('view',{key:gift.split('.')[0]}).notes)
+ assert(!call('view',{key:giftKey}).notes)
  assert.equal(await g.locator('#countdown').count(),1)
  await p.reload();await tap(p,'#signers');await show(p,'.signers li');await shot(p,'names')
  assert.deepEqual(await p.locator('.signers li').allTextContents(),['Mei','Ravi'])
@@ -246,8 +269,7 @@ const shot=async (p,id)=>{
  await shot(solo,'solo-before')
  await tap(solo,'#remind');await show(solo,'#googleCalendar:enabled')
  assert.equal(await text(solo,'#heading'),'Remember to share')
- await tap(solo,'#googleCalendar')
- const event=new URL(await solo.evaluate(()=>window.intent)).searchParams
+ const event=(await openCalendar(solo)).searchParams
  assert.equal(event.get('text'),'Share Christmas wishes')
  assert.match(event.get('dates'),/^20261225T010000Z/)
  const shortcut=event.get('details').split('\n').find(line=>line.startsWith(url+'#reminder-'))
@@ -278,9 +300,9 @@ const shot=async (p,id)=>{
  await restricted.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('Storage unavailable')}}))
  await restricted.goto(original);await tap(restricted,'#claimGift');await show(restricted,'#issue')
  assert.match(await text(restricted,'#issue'),/browser that allows storage/)
- assert.equal(call('view',{key:gift.split('.')[0]}).claimed,false)
+ assert.equal(call('view',{key:giftKey}).claimed,false)
  await tap(restricted,'#declineGift');await show(restricted,'#newGift');await restricted.close()
- assert(!call('view',{key:gift.split('.')[0]}).notes)
+ assert(!call('view',{key:giftKey}).notes)
  await tap(g,'#claimGift');await show(g,'#copyRecovery').catch(async e=>{console.log('Claim screen',await g.innerText('h2:visible'),await g.innerText('#issue'),errors);throw e})
  await tap(g,'#copyRecovery')
  const recovery=await g.evaluate(()=>window.copied)
@@ -317,7 +339,7 @@ const shot=async (p,id)=>{
  await g.fill('#thanksText','  ')
  for(const id of ['shareThanks','copyThanks','postThanks'])assert(await g.isDisabled('#'+id))
  await tap(g,'#cancelThanks')
- assert(!call('view',{key:join.split('.')[0]}).thankYou)
+ assert(!call('view',{key:joinKey}).thankYou)
  await tap(g,'#thankAll')
  const thanks='Thank you all <3 You brought us together.'
  await g.fill('#thanksText',thanks);await shot(g,'thank-everyone')
@@ -336,7 +358,7 @@ const shot=async (p,id)=>{
  await g.evaluate(()=>window.block=false);await g.fill('#thanksText',thanks)
  assert(!await g.locator('#manualCopy').count())
  await tap(g,'#copyThanks');assert.equal(await g.evaluate(()=>window.copied),thanks+'\n\n— June')
- assert.deepEqual(posts,[]);assert(!call('view',{key:join.split('.')[0]}).thankYou)
+ assert.deepEqual(posts,[]);assert(!call('view',{key:joinKey}).thankYou)
  fail='thanks';await tap(g,'#postThanks');await show(g,'#thanksStatus')
  assert.equal(await g.inputValue('#thanksText'),thanks)
  await tap(g,'#postThanks');await show(g,'#thanksDone');await checkDraft(thanks)
@@ -345,7 +367,7 @@ const shot=async (p,id)=>{
  await shot(g,'shared')
  await tap(g,'#reviseThanks');await g.fill('#thanksText','Thank you all for the memories.')
  await checkDraft('Thank you all for the memories.')
- assert.equal(call('view',{key:join.split('.')[0]}).thankYou,thanks)
+ assert.equal(call('view',{key:joinKey}).thankYou,thanks)
  await tap(g,'#postThanks');await tap(g,'#thanksDone')
  console.log('PASS WhatsApp before posting, draft preservation, manual copy, posted and edited thank-you isolation')
  await tap(g,'#return')
@@ -368,7 +390,7 @@ const shot=async (p,id)=>{
  await tap(g,'#zoomIn');await tap(g,'#zoomOut');await tap(g,'#album');await tap(g,'[data-index="0"]');await show(g,'#backList')
  assert.equal(await text(g,'.letter'),'Revised wish');await show(g,'#content [data-design=cabin]');await shot(g,'illustrated');await tap(g,'#backList');await show(g,'[data-index="0"]');await tap(g,'#return');await tap(g,'#another')
  await tap(g,'#thankAll');g.once('dialog',d=>d.accept());await tap(g,'#removeThanks');await show(g,'#copyRecovery')
- assert(!call('view',{key:join.split('.')[0]}).thankYou)
+ assert(!call('view',{key:joinKey}).thankYou)
  assert.equal(await g.locator('#keepFile,#import,#loadGift,#exportGift').count(),0)
  await shot(g,'keep-link')
  await tap(g,'#copyRecovery')
@@ -383,7 +405,7 @@ const shot=async (p,id)=>{
  await g.goto(original);await show(g,'#greeting');await shot(g,'greeting')
  await p.goto(url+'#create');await p.waitForFunction(()=>document.querySelector('#dateLabel')?.textContent.includes('2027'))
  assert.deepEqual(errors,[]);console.log('PASS midnight, zoom, list return, link-only recovery, withdrawal, greeting and next year')
- const next=call('create',{sender:'James',name:'June',zone,group:'The Class of 1996 & 1997'})
+ const next=call('create',{sender:'Avery',name:'June',zone,group:'The Class of 1996 & 1997'})
  for(let i=1;i<=20;i++){
   call('add',{key:next.join,id:require('node:crypto').randomBytes(24).toString('hex'),from:'Friend '+i,type:'A wish',text:'Memory '+i,ornament:'bell'})
   if([10,11,20].includes(i)){
@@ -426,4 +448,4 @@ const shot=async (p,id)=>{
  await shot(g,'found')
  assert.deepEqual(errors,[]);console.log('PASS 10/11 count, 2027 gift, 16 ornaments, 20 wishes, search and filter return')
  }finally{await b.close()}
-})().catch(e=>{console.error(String(e.stack).replace(/[a-f0-9]{32,}/g,'[private]').slice(0,750));process.exitCode=1})
+})().catch(e=>{console.error(String(e.stack).replace(/#(?:s[A-Za-z0-9_-]{32}|[a-f0-9]{48}|reminder-)[^\s]*/g,'#[private]').replace(/[a-f0-9]{32,}/g,'[private]').slice(0,750));process.exitCode=1})

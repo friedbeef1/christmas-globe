@@ -1,8 +1,10 @@
+import {count as recordAction} from './counts.mjs'
 import {icon} from './icons.js'
 const $=id=>document.getElementById(id)
 export const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export const local=['127.0.0.1','localhost'].includes(location.hostname)
-export function openWhatsApp(text){
+export function openWhatsApp(text,action){
+ if(action)recordAction(action)
  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer')
 }
 export const base=location.origin+'/#'
@@ -80,7 +82,7 @@ export function share(v,invite,trigger='passLink'){
  const greeting=!included?'Sending you warm Christmas wishes and a little Christmas magic.':
   included===1?'There’s a Christmas wish for you inside this snow globe.':
   'We’ve tucked our Christmas wishes for you inside this snow globe.'
- const lines=spread?'Who would you love to surprise this Christmas? Make them a little snow globe and invite friends to hang a wish on their tree.':invite?
+ const lines=spread?'Try this 🎄 Make a Christmas tree for someone and get your friends to add wishes too.':invite?
   v.immediate?'Help me surprise '+v.name+'! Pick an ornament and sign a wish on this test tree. It can be opened right away, so please sign before '+v.name+' claims it.':
   'I’m collecting Christmas wishes for '+v.name+'. Pick an ornament and sign a wish for their tree by the end of 24 Dec'+(practice?'':' '+yearOf(v))+', '+zoneName(v)+' time.':
   'Merry Christmas, '+v.name+'!\n'+greeting+'\n'+(practice||opened?'You can open it now.':'It opens at midnight on 25 Dec '+yearOf(v)+', '+zoneName(v)+' time.')
@@ -117,7 +119,7 @@ export function share(v,invite,trigger='passLink'){
  })
  $(local?'previewShare':'whatsapp').onclick=()=>{
   if(local)window.open(link,'_blank','noopener,noreferrer')
-  else openWhatsApp(text)
+  else openWhatsApp(text,v?.immediate?null:spread?'whatsapp_app':invite?'whatsapp_invites':'whatsapp_trees')
   dlg.close()
  }
 }

@@ -20,8 +20,10 @@ export function calendarEvent(v,named,url,uid){
  return {uid,title,start,end:start+15*60000,zone:v.zone,url,details}
 }
 export function googleURL(e){
- const link=new URL('https://calendar.google.com/calendar/r/eventedit')
- link.search=new URLSearchParams({action:'TEMPLATE',dates:stamp(e.start)+'/'+stamp(e.end),stz:e.zone,etz:e.zone,text:e.title,details:e.details})
+ // Android Calendar can open its home screen for /r/eventedit. Its
+ // /render template opens a draft, which the user must still save.
+ const link=new URL('https://calendar.google.com/calendar/render')
+ link.search=new URLSearchParams({action:'TEMPLATE',dates:stamp(e.start)+'/'+stamp(e.end),ctz:e.zone,stz:e.zone,etz:e.zone,text:e.title,details:e.details}).toString().replaceAll('+','%20')
  return link.href
 }
 const text=s=>s.replace(/\\/g,'\\\\').replace(/\r\n?|\n/g,'\\n').replace(/[,;]/g,'\\$&')

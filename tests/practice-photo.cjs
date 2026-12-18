@@ -14,12 +14,12 @@ const executablePath=process.env.CHROME_BIN
    await p.evaluate(()=>document.fonts.ready)
    if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+label+'.png'})
   }
-  await p.goto(base+'/#create');await p.fill('#sender','James');await p.fill('#name','June')
+  await p.goto(base+'/#create');await p.fill('#sender','Avery');await p.fill('#name','June')
   await tap('#practice');await show('#join')
   assert.equal(await p.locator('#openPractice').count(),0)
   const notes=['The morning we decorated our first tree.','Let’s have coffee together on Sunday.']
   for(const [i,text] of notes.entries()){
-   await tap('#join');await p.fill('#author','James');await p.fill('#text',text)
+   await tap('#join');await p.fill('#author','Avery');await p.fill('#text',text)
    await tap(i?'input[value=star]':'input[value=cocoa]')
    assert.equal(await p.locator('#file').count(),0)
    await tap('#review');await tap('#submitNote');await show('#openPractice')

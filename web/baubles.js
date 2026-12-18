@@ -1,8 +1,21 @@
-import {design} from './ornaments.mjs'
+import {design as regularDesign} from './ornaments.mjs'
+
+// Only for the sample. Real wishes retain the twelve supported designs.
+const sampleDesigns=[
+ {id:'skateboard',name:'Skateboard',color:'#157965'},
+ {id:'saxophone',name:'Saxophone',color:'#824288'},
+ {id:'pacifier',name:'Pacifier',color:'#e44c87'},
+ {id:'rocker',name:'Rocking chair',color:'#3468b1'}
+]
+export const design=id=>regularDesign(id)||sampleDesigns.find(d=>d.id===id)
 
 // Each little engraving is drawn once, in a 100 unit square. The same curves
 // become the gold leaf in the WebGL texture and the illustration on the card.
 const shapes={
+ skateboard:'M3 46Q7 41 12 46L20 53H80L88 46Q93 41 97 46Q95 57 80 64H20Q5 57 3 46ZM20 76A9 9 0 1 0 38 76A9 9 0 1 0 20 76ZM62 76A9 9 0 1 0 80 76A9 9 0 1 0 62 76Z',
+ saxophone:'M27 13L48 6Q63 2 68 17L82 63C93 98 35 107 27 76L22 60L9 53L46 41L40 55L46 70Q51 80 60 72Q63 68 60 60L51 21Q50 14 43 16L29 22ZM62 27a3 3 0 1 0 .01 0ZM66 40a3 3 0 1 0 .01 0ZM70 53a3 3 0 1 0 .01 0Z',
+ pacifier:'M39 32C39 27 34 24 34 19A16 16 0 0 1 66 19C66 24 61 27 61 32ZM10 37H90Q90 60 50 60Q10 60 10 37ZM25 47a4 4 0 1 0 .01 0ZM67 47a4 4 0 1 0 .01 0ZM25 58L36 62A16 16 0 1 0 64 62L75 58A27 27 0 1 1 25 58Z',
+ rocker:'M11 13L20 9L33 43H73V52H67V59H78V67H69L76 81L68 83L60 67H40L34 83L26 81L32 66ZM36 52L39 59H59V52ZM22 11L29 8L41 39H34ZM8 77Q48 96 92 77L95 85Q51 107 5 85Z',
  cocoa:'M14 36H72V40H79C105 40 97 76 68 73Q62 87 48 87H37Q14 87 14 58ZM72 48V65C88 64 91 48 78 48ZM42 56C32 43 18 58 42 73C66 58 52 43 42 56ZM27 29C39 20 18 14 33 4C30 16 49 21 27 29ZM49 29C61 21 40 15 56 4C52 17 71 20 49 29Z',
  tree:'M50 3L74 34H63L84 58H70L92 81H56V94H44V81H8L30 58H16L37 34H26ZM40 48A4 4 0 1 0 48 48A4 4 0 1 0 40 48ZM57 67A4 4 0 1 0 65 67A4 4 0 1 0 57 67Z',
  star:'M50 2L63 34L98 37L71 60L79 94L50 75L21 94L29 60L2 37L37 34ZM50 30L53 47L66 51L53 54L50 66L47 54L34 51L47 47Z',

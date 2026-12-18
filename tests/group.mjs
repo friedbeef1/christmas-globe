@@ -12,11 +12,11 @@ const before=Date.UTC(2026,11,15),after=Date.UTC(2026,11,25)
 Date.now=()=>before
 // The previous schema and an already issued pair of links.
 db.exec("CREATE TABLE gifts(owner TEXT PRIMARY KEY,invite TEXT UNIQUE,gift TEXT UNIQUE,uid TEXT,name TEXT,opens INTEGER,zone TEXT,sender TEXT NOT NULL DEFAULT '')")
-db.prepare('INSERT INTO gifts VALUES(?,?,?,?,?,?,?,?)').run(id(1),id(2),id(3),id(4),'June',after,'UTC','James')
+db.prepare('INSERT INTO gifts VALUES(?,?,?,?,?,?,?,?)').run(id(1),id(2),id(3),id(4),'June',after,'UTC','Avery')
 let act=storage(sql)
 const view=key=>act('view',{key})
 assert.equal(view(id(1)).group,'')
-const data={sender:'James',name:'June',zone:'UTC',group:' Class of 96 ',request:id(5)}
+const data={sender:'Avery',name:'June',zone:'UTC',group:' Class of 96 ',request:id(5)}
 const {owner,join,gift}=act('create',data)
 assert.equal(view(owner).group,'Class of 96')
 assert.equal(act('create',data).owner,owner)

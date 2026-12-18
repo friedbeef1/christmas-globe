@@ -3,9 +3,14 @@ function cover(d){
  if(!d.touch)return false
  const short=Math.min(d.sw,d.sh),long=Math.max(d.sw,d.sh)
  const compact=long<=490&&short/long>=.71
- const narrow=short<=410&&long/short>=2.32
+ // A Flip's tall screen is the inside. Only its small display is a cover.
+ if(d.folded||compact)return true
+ if(d.flip)return long<550
+ // Without a model hint, a tall display alone is ambiguous. Prefer the
+ // manual reveal unless the display also looks like a narrow book cover.
+ const narrow=short<=350&&long/short>=2.32
  const outer=(d.w===382&&d.h>=570&&d.h<=628)||(d.w===594&&d.h>=358&&d.h<=416)
- return !!d.folded||compact||narrow||outer||(!!d.known&&short<500&&(!d.flip||long<550))
+ return narrow||outer||(!!d.known&&short<500&&long/short>=1.4)
 }
 function expanded(a,b){
  if(!a.touch||!b.touch||b.sw*b.sh<a.sw*a.sh*1.38||b.w*b.h<a.w*a.h*1.28)return false
@@ -35,13 +40,14 @@ function measure(){
 }
 // Use a model hint only locally to recognise less unusually proportioned Samsung cover screens.
 async function identify(d){
- if(cover(d)||!d.touch||Math.min(d.sw,d.sh)>500)return d
+ if(!d.touch||d.folded||Math.min(d.sw,d.sh)>=500||Math.max(d.sw,d.sh)<550)return d
+ let m=navigator.userAgent
  try{
   const answer=await Promise.race([navigator.userAgentData?.getHighEntropyValues?.(['model']),new Promise(resolve=>setTimeout(resolve,180))])
-  const m=answer?.model||navigator.userAgent
-  d.known=/\bSM-F[79]\d\d|Galaxy Z (Fold|Flip)/i.test(m)
-  d.flip=/\bSM-F7\d\d|Galaxy Z Flip/i.test(m)
+  m=answer?.model||m
  }catch{}
+ d.known=/\bSM-F[79]\d\d|Galaxy Z (Fold|Flip)/i.test(m)
+ d.flip=/\bSM-F7\d\d|Galaxy Z Flip/i.test(m)
  return d
 }
 module.exports={cover,expanded,measure,identify,segmentAxis,foldAxis}

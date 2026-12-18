@@ -26,7 +26,7 @@ export function openReport({modal,help,toast,fromHelp}){
  if(attempt)box.value=attempt.text
  const validate=()=>{
   const text=box.value.trim()
-  const link=/https?:\/\/|(?:^|\s)www\.|[a-f0-9]{48}|#reminder-/i.test(text)
+  const link=/https?:\/\/|(?:^|\s)www\.|[a-f0-9]{48}|s[A-Za-z0-9_-]{32}|#reminder-/i.test(text)
   if(!unresolved)status.textContent=link?'Remove links and private codes before sending.':''
   send.disabled=busy||!text||link
  }

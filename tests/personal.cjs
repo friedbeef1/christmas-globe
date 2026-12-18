@@ -4,7 +4,7 @@ const base='http://127.0.0.1:7897/#'
 const executablePath=process.env.CHROME_BIN
 ;(async()=>{
  const browser=await chromium.launch({executablePath,args:['--autoplay-policy=no-user-gesture-required','--enable-gpu',...(process.platform==='darwin'?['--use-angle=metal']:[])]})
- let manager
+ let manager,managerKey
  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
  const shot=async id=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+id+'.png'})}
  p.setDefaultTimeout(30000)
@@ -36,19 +36,34 @@ const executablePath=process.env.CHROME_BIN
   await p.tap('#help');await p.tap('[data-track="2"]');await p.waitForSelector('#sound:enabled')
   assert.equal(await p.evaluate(()=>window.gainTarget),.528)
   console.log('PASS music before and after unwrap, softer gain, remembered pause, resume and another track')
-  for(const [width,height] of [[320,568],[375,667],[360,340],[344,882],[844,390],[750,840],[1366,840],[390,844]]){
+  for(const [width,height] of [[320,568],[375,667],[320,320],[340,340],[340,341],[341,340],[360,340],[360,440],[375,510],[505,520],[344,882],[844,390],[750,840],[1366,840],[390,844]]){
    await p.setViewportSize({width,height});await p.waitForTimeout(220)
    assert.equal(await p.innerText('#sendNext'),'Send your own tree')
    const wishes=await p.locator('#album').boundingBox(),send=await p.locator('#sendNext').boundingBox()
    assert(send.y>=wishes.y+wishes.height-0.5,'Send must be below Your wishes at '+width)
    assert(Math.abs(send.x+send.width/2-wishes.x-wishes.width/2)<1,'Send must be centred at '+width)
    assert(send.height>=44)
-   const missed=await p.evaluate(()=>['album','sendNext','prev','next','turnWish','shareApp','snow','sound','help'].filter(id=>{
+   if(height<=520&&width>=height*.75&&width<=height*1.5){
+    const globe=await p.locator('#stage').boundingBox(),title=await p.locator('#title').boundingBox()
+    const controls=await p.locator('.treeActions').boundingBox()
+    assert(globe.width>=Math.min(width*.60,height-120),'Globe too small at '+width+'×'+height)
+    assert(globe.x+globe.width<=title.x+1&&title.y+title.height<=wishes.y,'Greeting clearance')
+    assert(globe.y+globe.height<=controls.y+1&&send.y+send.height<=controls.y+1,'Turn clearance')
+    await shot('compact-'+width+'x'+height)
+   }
+   const missed=await p.evaluate(()=>['album','sendNext','prev','next','shareApp','snow','sound','help','zoomIn','zoomOut'].filter(id=>{
     const b=document.getElementById(id)
     if(!b.clientHeight)return !['prev','next'].includes(id)
     const r=b.getBoundingClientRect()
     return r.left<0||r.right>innerWidth+1||r.bottom>innerHeight+1||!b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
    }))
+   if(width===340&&height===340){
+    await p.tap('#zoomIn');await p.waitForSelector('#resetView')
+    await p.tap('#resetView');await p.waitForSelector('.tapCue')
+    await p.tap('#next');await p.tap('#prev')
+    await p.tap('#album');await p.waitForSelector('.row');await p.tap('#return')
+    await p.waitForSelector('#album')
+   }
    await shot('tree-front-'+width)
    assert.deepEqual(missed,[],'Front actions at '+width+': '+missed)
   }
@@ -76,6 +91,7 @@ const executablePath=process.env.CHROME_BIN
   await p.waitForSelector('#make:enabled');await shot('personal-setup')
   await p.tap('#make');await p.waitForSelector('#author')
   manager=p.url().split('#')[1]
+  managerKey=await p.evaluate(()=>WishLock.parts(location.hash.slice(1))[0])
   assert.equal(await p.inputValue('#author'),'Jamie');assert.equal(await p.inputValue('#text'),'')
   await p.fill('#text','Our snowy walk');await p.tap('#review');await p.tap('#change')
   assert.equal(await p.inputValue('#text'),'Our snowy walk')
@@ -101,7 +117,7 @@ const executablePath=process.env.CHROME_BIN
   assert.deepEqual(errors,[])
   console.log('PASS card and list, back to original, blank gift, one wish, private share, Christmas lock')
  }finally{
-  if(manager)await p.request.post(base.split('#')[0]+'api/destroy',{headers:{Origin:new URL(base).origin},data:{key:manager.split('.')[0]}})
+  if(manager)await p.request.post(base.split('#')[0]+'api/destroy',{headers:{Origin:new URL(base).origin},data:{key:managerKey}})
   await browser.close()
  }
-})().catch(e=>{console.error(String(e).replace(/[0-9a-f]{32,}/gi,'[private]').slice(0,450));process.exitCode=1})
+})().catch(e=>{console.error(String(e).replace(/#(?:s[A-Za-z0-9_-]{32}|[a-f0-9]{48}|reminder-)[^\s]*/g,'#[private]').replace(/[0-9a-f]{32,}/gi,'[private]').slice(0,450));process.exitCode=1})

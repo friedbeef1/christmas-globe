@@ -30,11 +30,11 @@ async function prepare(route){
 export async function recoverReminder(hash){
  try{
   const raw=localStorage.getItem(secretKey)
-  if(!raw||!/^reminder-[A-Za-z0-9_-]{102,510}$/.test(hash))return
+  if(!raw||!/^reminder-[A-Za-z0-9_-]{82,510}$/.test(hash))return
   const bytes=decode(hash.slice(9))
   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},await keyFor(raw),bytes.slice(12))
   const route=new TextDecoder().decode(plain)
-  if(/^[a-f0-9]{48}(?:\.[A-Za-z0-9_-]{43,300})?$/.test(route))return route
+  if(/^s[A-Za-z0-9_-]{32}$/.test(route)||/^[a-f0-9]{48}(?:\.[A-Za-z0-9_-]{43,300})?$/.test(route))return route
  }catch{}
 }
 const bell='<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M5 10a7 7 0 1 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7Zm5 10a2.5 2.5 0 0 0 4 0M12 1v2"/></svg>'
@@ -54,8 +54,8 @@ export function offerReminder(v,route){
   '<p>'+esc(prompt)+'</p>'+
   (owner?'<label><input type="checkbox" id="includeName"><span>Include '+esc(v.name)+'’s name in my calendar</span></label>':'')+
   '<small id="returnInfo"></small>'+
-  '<div id="calendarStatus" role="status">Save the event and check the alert in your calendar.</div>'+
-  primary('googleCalendar','Open Google Calendar')+btn('calendarFile','Download calendar file (.ics)','secondary')+
+  '<div id="calendarStatus" role="status">Check the alert and tap Save in your calendar.</div>'+
+  primary('googleCalendar','Add to Google Calendar')+btn('calendarFile','Download calendar file (.ics)','secondary')+
   btn('dismissReminder','Not now')+'</section>'
  const card=$('calendar')
  $('dismissReminder').onclick=()=>sheet.close()
@@ -79,7 +79,7 @@ export function offerReminder(v,route){
   }
   google.onclick=()=>{
    window.open(googleURL(make()),'_blank','noopener,noreferrer')
-   next('Check the alert and save in Google Calendar. If it didn’t open, try the calendar file.')
+   next('Tap Save in Google Calendar. Only seeing your calendar? Download the file below and open it on your phone.')
   }
   file.onclick=()=>{
    const blob=new Blob([calendarFile(make())],{type:'text/calendar;charset=utf-8'})
@@ -87,7 +87,7 @@ export function offerReminder(v,route){
    a.href=URL.createObjectURL(blob);a.download='Christmas Globe.ics'
    document.body.append(a);a.click();a.remove()
    setTimeout(()=>URL.revokeObjectURL(a.href),60000)
-   next('Open the downloaded file in your calendar, check the alert and save the event.')
+   next('Open Christmas Globe.ics in your calendar, check the alert and tap Save.')
   }
   google.disabled=file.disabled=false
  })

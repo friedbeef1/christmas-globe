@@ -28,8 +28,6 @@ h1{font:500 clamp(34px,min(4.8vw,6.7dvh),88px)/1.12 Fir;letter-spacing:-.04em;ma
 #stage:before{content:'';position:absolute;bottom:-1%;height:12%;width:94%;left:3%;background:radial-gradient(ellipse,#010712df 0%,#0107127a 42%,transparent 70%);pointer-events:none}
 #stage .hit{position:absolute;left:0;top:0;will-change:transform;border-radius:50%;touch-action:none}
 .hit:focus-visible{outline-color:var(--g)}
-.turn{position:absolute;top:calc(var(--size)*-.504 - 25px);width:50px;height:50px}
-#prev{right:calc(50% + var(--size)*.55)}#next{left:calc(50% + var(--size)*.55)}
 footer{position:absolute;top:calc(var(--cy) + var(--size)*.504);width:100%;display:flex;flex-direction:column;align-items:center;gap:13px;text-shadow:0 1px 7px #020e1b}
 #hint{font-size:15px;font-weight:450;letter-spacing:.005em;display:flex;gap:10px;align-items:center}#hint svg{width:22px;color:#ffdb96}
 .pill{border-radius:40px;padding:0 21px;min-height:45px;background:#0a233bbd;color:#fff6e3;border:1px solid #ebd8af6b;font-size:14px;font-weight:500}.pill svg{color:var(--g);width:18px}
@@ -53,11 +51,11 @@ label{display:flex;align-items:center;text-align:left;gap:10px;font-size:15px;ma
 [hidden]{display:none!important}
 @media(max-aspect-ratio:1/1){:root{--size:min(98vw,65dvh);--cy:51.5dvh}header{top:max(15px,env(safe-area-inset-top))}.brand{font-size:23px;gap:7px}.brand svg{width:29px}.tools{gap:8px}.circle{width:44px;height:44px}h1{font-size:min(8.3vw,5.6dvh)}#title{bottom:calc(100% - var(--cy) + var(--size)*.53)}.eyebrow{font-size:10px}
 footer{gap:15px;top:calc(var(--cy) + var(--size)*.52)}#hint{font-size:14px}
-.turn{position:static;flex:none}
+
 }
 @media(max-aspect-ratio:3/5){#title{bottom:calc(100% - var(--cy) + var(--size)*.55)}h1{font-size:min(10vw,5.2dvh);line-height:1.12}h1 em{display:block;margin-top:4px;font-size:1.35em}footer{top:calc(var(--cy) + var(--size)*.56);gap:20px}}
 @media(max-height:700px){:root{--size:min(97vw,62dvh);--cy:51dvh}header{top:8px}.eyebrow{margin-bottom:4px}#hint{font-size:13px}footer{gap:9px}}
-@media(max-height:550px) and (orientation:landscape){:root{--size:84dvh;--cy:53dvh}#stage,#title{left:28%}#title,footer{left:54%;right:2%;width:auto;bottom:auto;top:32%}h1{font-size:5.8dvh}h1 em{display:block;margin:8px}footer{top:65%}.turn{display:none}.eyebrow{font-size:9px}.brand{font-size:20px}}
+@media(max-height:550px) and (orientation:landscape){:root{--size:84dvh;--cy:53dvh}#stage,#title{left:28%}#title,footer{left:54%;right:2%;width:auto;bottom:auto;top:32%}h1{font-size:5.8dvh}h1 em{display:block;margin:8px}footer{top:65%}.eyebrow{font-size:9px}.brand{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 
 #stage{transition:opacity .35s,filter .35s}
@@ -76,7 +74,7 @@ footer{gap:15px;top:calc(var(--cy) + var(--size)*.52)}#hint{font-size:14px}
 }
 @media(max-width:365px){.brand{font-size:20px;gap:5px}.brand svg{width:25px}.tools{gap:5px}.pill{font-size:13px}.inside{padding-inline:18px}}
 @media(max-height:735px){.inside{padding:24px 22px 18px}.inside .letter{font-size:20px;margin:14px 0 7px}.photo{max-height:30dvh;margin-bottom:13px}.signature{font-size:30px;margin:6px 0 12px}.inside .eyebrow{font-size:9px;gap:6px}.inside .eyebrow:before,.inside .eyebrow:after{width:20px}h2{font-size:31px;margin:0 17px 13px}}
-@media(max-height:600px) and (orientation:landscape){.turn{display:none}:root{--size:81dvh;--cy:55dvh}#stage{left:27%}#title,footer{left:54%;right:2%;width:auto;bottom:auto;top:29%}h1{font-size:6.1dvh}h1 em{display:block;margin-top:5px}footer{top:64%}.brand{font-size:20px}#hint{font-size:12px;gap:5px}#hint svg{display:none}.tools{gap:5px}}
+@media(max-height:600px) and (orientation:landscape){:root{--size:81dvh;--cy:55dvh}#stage{left:27%}#title,footer{left:54%;right:2%;width:auto;bottom:auto;top:29%}h1{font-size:6.1dvh}h1 em{display:block;margin-top:5px}footer{top:64%}.brand{font-size:20px}#hint{font-size:12px;gap:5px}#hint svg{display:none}.tools{gap:5px}}
 @media(max-height:510px) and (max-aspect-ratio:1/1){#title .eyebrow{display:none}:root{--size:53dvh}.brand{font-size:18px}#title{bottom:calc(100% - var(--cy) + var(--size)*.52)}h1{font-size:5dvh}h1 em{display:inline}footer{gap:5px}}
 
 @media (max-height:600px) and (orientation:landscape) and (max-aspect-ratio:7/5){:root{--size:56vw}#title,footer{left:56%}.brand{font-size:19px}h1{font-size:4.6vw}#title{top:28%}.eyebrow{font-size:9px;gap:3px}.eyebrow:before,.eyebrow:after{width:15px}}
@@ -93,14 +91,15 @@ main:not(.static) #stage{animation:rise 1.2s cubic-bezier(.22,.72,.2,1) backward
 <canvas id="land"></canvas><canvas id="flakes"></canvas>
 <header><div class="brand"><svg viewBox="0 0 32 32" id="flake"></svg>Christmas Globe</div>
 <div class="tools"><button id="shareApp" hidden class="circle" aria-label="Share Christmas Globe" title="Share Christmas Globe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg></button><button id="snow" class="circle" aria-label="Shake the snow globe" title="Shake the snow globe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M9 4l3 3 3-3M9 20l3-3 3 3M2.5 6.5l19 11M3 10l4.5-.6L6 5m12 14-1.5-4.4 4.5-.6M2.5 17.5l19-11M3 14l4.5.6L6 19M18 5l-1.5 4.4 4.5.6"/></svg></button><button id="sound" class="circle" aria-label="Play music" aria-pressed="false" title="Music"></button><button id="help" class="circle" aria-label="Help and settings" title="Help and settings"></button></div></header>
-<div id="title"><div class="eyebrow">Christmas Globe</div><h1>Merry Christmas, <em>James</em></h1></div>
+<div id="title"><div class="eyebrow">Christmas Globe</div><h1>Merry Christmas, <em>Avery</em></h1></div>
 <div id="stage" aria-label="Christmas tree with six ornaments" role="group"></div>
-<footer><div id="hint"></div>
+<footer>
  <div class="treeActions">
   <button class="circle turn" id="prev" aria-label="Turn left"></button>
-  <button id="album" class="pill" aria-label="View all memories"></button>
+  <div id="hint"></div>
   <button class="circle turn" id="next" aria-label="Turn right"></button>
  </div>
+  <button id="album" class="pill" aria-label="View all wishes"></button>
   <button id="sendNext" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 6.5 9H9l-5 5h3l-4 5h18l-4-5h3l-5-5h2.5Z M12 19v3"/></svg><span>Send your own tree</span></button>
 </footer>
 <section id="wrap" hidden></section><section id="portal" hidden></section><div id="toast" role="status" hidden></div>

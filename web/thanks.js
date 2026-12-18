@@ -23,7 +23,7 @@ export function offerThanks(gift,modal,back){
   $('shareThanks').onclick=()=>{
    const status=$('thanksStatus')
    status.textContent='If WhatsApp didn’t open, copy your thank-you and paste it into the chat.'
-   openWhatsApp(signed())
+   openWhatsApp(signed(),sample||gift.immediate?null:'whatsapp_thanks')
   }
   $('copyThanks').onclick=()=>copy(signed(),'thanksStatus','Thank-you copied with your name.','Your thank-you')
  }

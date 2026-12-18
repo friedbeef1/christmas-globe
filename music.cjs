@@ -5,6 +5,7 @@ module.exports = function winterPiano() {
   const samples = new Float32Array(rate * 96)
   const tau = 2 * Math.PI
   function key(start, midi, gain, duration, bell = false) {
+    if (!Number.isFinite(midi)) throw new Error("Invalid piano note")
     const frequency = 440 * 2 ** ((midi - 69) / 12)
     const first = Math.round(start * rate)
     for (let i = 0; i < duration * rate && first + i < samples.length; i++) {
@@ -27,7 +28,8 @@ module.exports = function winterPiano() {
     [[2,1,0,6,4,3,6,7], [76,71,69,67,65,62,64,67]]
   ]
   parts.forEach(([harmony, melody], part) => {
-    harmony.forEach((chord, bar) => {
+    harmony.forEach((index, bar) => {
+      const chord = chords[index]
       const start = 32 * part + 4 * bar
       key(start, chord[0], .13, 4)
       for (let i = 1; i <= 3; i++) key(start + .1 * i, chord[i], .066, 3.6)

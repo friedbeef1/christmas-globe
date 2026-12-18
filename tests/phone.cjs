@@ -3,9 +3,10 @@ const {chromium}=require('playwright-core'),fs=require('fs'), assert=require('as
 const local='http://127.0.0.1:7897'
 const origin=local
 const executablePath=process.env.CHROME_BIN
-const safe=e=>String(e.message).replace(/[a-f0-9]{32,}/g,'(private)').slice(0,450)
+const safe=e=>String(e.message).replace(/s[A-Za-z0-9_-]{32}|[a-f0-9]{32,}/g,'(private)').slice(0,450)
 ;(async()=>{
  const browser=await chromium.launch({executablePath,args:['--enable-gpu',...(process.platform==='darwin'?['--use-angle=metal']:[])]})
+ const cleanup=new Map()
  let owner,organiser,second,errors=[]
  async function phone(){
   const p=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:390,height:844},reducedMotion:'reduce'})
@@ -45,9 +46,9 @@ const safe=e=>String(e.message).replace(/[a-f0-9]{32,}/g,'(private)').slice(0,45
   assert.equal(resp.status,400)
   const sample=await phone()
   await enter(sample,origin+'/#demo','#unseal')
-  await sample.tap('#unseal');await sample.waitForSelector('#turnWish');assert.match(await sample.innerText('#hint'),/glowing ornament to open a wish/)
+  await sample.tap('#unseal');await sample.waitForSelector('#next');assert.match(await sample.innerText('#hint'),/glowing ornament/)
   if(process.env.SHOTS)await sample.screenshot({path:process.env.SHOTS+'/four-'+'local'+'.png'})
-  await sample.tap('#turnWish');await sample.tap('#album');await sample.waitForSelector('.row')
+  await sample.tap('#next');await sample.tap('#album');await sample.waitForSelector('.row')
   assert.equal(await sample.locator('.row').count(),6)
   await sample.close()
   console.log('PASS six wishes and turn hint')
@@ -57,12 +58,15 @@ const safe=e=>String(e.message).replace(/[a-f0-9]{32,}/g,'(private)').slice(0,45
   if(process.env.SHOTS)await organiser.screenshot({path:process.env.SHOTS+'/'+'local'+'.png'})
   await organiser.tap('#sample');await organiser.tap('#unseal');await organiser.waitForSelector('#album')
   await organiser.tap('#album');await organiser.tap('.row >> nth=0');await organiser.waitForSelector('#back');await organiser.tap('#backList');await organiser.tap('#return')
-  await organiser.tap('#help');assert.equal(await organiser.innerText('#heading'),'Christmas Globe · Web · 171226 v19');assert.equal(await organiser.locator('#content button').first().innerText(),'Report a problem')
+  await organiser.tap('#help');assert.equal(await organiser.innerText('#heading'),'Christmas Globe · Web · 181226 v13');assert.equal(await organiser.locator('#content button').first().innerText(),'Report a problem')
+  assert(await organiser.isDisabled('#usageCounts'))
+  assert(!await organiser.isChecked('#usageCounts'))
   assert(await organiser.locator('#problem').evaluate(b=>b.getBoundingClientRect().bottom<=b.closest('dialog').getBoundingClientRect().bottom))
   await organiser.tap('#problem');await organiser.fill('#details','Example');await organiser.tap('#cancel');await organiser.tap('.close')
   await organiser.tap('a.brand');await organiser.tap('#newGift');await organiser.fill('#name','Sample Alex');await organiser.fill('#sender','Sample June')
   await organiser.selectOption('#zone','Asia/Kuala_Lumpur');await organiser.tap('#make');await organiser.waitForSelector('#copyOwner')
   owner=organiser.url()
+  cleanup.set(owner,await organiser.evaluate(()=>WishLock.parts(location.hash.slice(1))[0]))
   await organiser.tap('#skipOwner')
   await shot(organiser,'hub-empty')
   await tree(organiser,[])
@@ -84,6 +88,9 @@ const safe=e=>String(e.message).replace(/[a-f0-9]{32,}/g,'(private)').slice(0,45
   await enter(writer,join,'#author');await writer.fill('#author','Fixture')
   assert.match(await writer.innerText('#audience'),/read or remove/)
   assert.equal(await writer.inputValue('#visibility'),'private')
+  assert.match(await writer.innerText('#privateIntro'),/sender .tree organiser. and the recipient/)
+  assert.match(await writer.innerText('.privacyLine'),/encrypts.*app creator can’t read it from the database alone/)
+
   await writer.fill('#text','Synthetic note for deletion')
   assert.equal(await writer.locator('#file').count(),0);await writer.tap('input[value=star]')
   await tree(writer,[])
@@ -94,7 +101,18 @@ const safe=e=>String(e.message).replace(/[a-f0-9]{32,}/g,'(private)').slice(0,45
   await writer.tap('#copyEdit');const edit=await writer.evaluate(()=>window.copied)
   await writer.waitForSelector('#portal [data-design=star]')
   await shot(writer,'receipt')
-  await tree(writer,['star']);await shot(writer,'signed');await writer.locator('#stage .hit:visible').first().tap()
+  await tree(writer,['star'])
+  await writer.setViewportSize({width:340,height:340})
+  await writer.waitForTimeout(250)
+  await shot(writer,'preview-compact')
+  for(const id of ['exitPreview','treeRefresh','help','prev','next','zoomIn','zoomOut','album']){
+   assert(await writer.locator('#'+id).evaluate(el=>{
+    const r=el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+   }),id+' reachable on compact preview')
+  }
+  await writer.setViewportSize({width:390,height:844})
+  await shot(writer,'signed');await writer.locator('#stage .hit:visible').first().tap()
   await writer.waitForSelector('#stayTree')
   assert.match(await writer.innerText('#sheet'),/Your private wish/i)
   assert.equal(await writer.innerText('#sheet .letter'),'Synthetic note for deletion')
@@ -106,6 +124,7 @@ const safe=e=>String(e.message).replace(/[a-f0-9]{32,}/g,'(private)').slice(0,45
   await writer.fill('#name','Next recipient');await writer.fill('#sender','Second host')
   await writer.selectOption('#zone','Asia/Kuala_Lumpur');await writer.tap('#make');await writer.waitForSelector('#copyOwner')
   second=writer.url()
+  cleanup.set(second,await writer.evaluate(()=>WishLock.parts(location.hash.slice(1))[0]))
   assert(second!==owner)
   await writer.tap('#skipOwner');await writer.tap('#inviteMessage');await writer.tap('#copyMessage')
   const forward=await writer.evaluate(()=>window.copied.split('\n').at(-1))
@@ -114,6 +133,7 @@ const safe=e=>String(e.message).replace(/[a-f0-9]{32,}/g,'(private)').slice(0,45
   assert.match(await another.innerText('#portal h2'),/Next recipient/)
   await another.fill('#author','Next signer');await another.fill('#text','Next synthetic wish')
   await another.selectOption('#visibility','shared')
+  assert(!await another.isVisible('#privateIntro'))
   await shot(another,'audience')
   await another.tap('#review')
   assert.match(await another.innerText('#sheet'),/Anyone with the invitation/)
@@ -168,9 +188,9 @@ const safe=e=>String(e.message).replace(/[a-f0-9]{32,}/g,'(private)').slice(0,45
   await enter(receiver,gift,'#countdown')
   assert.match(await receiver.innerText('#portal'),/25 Dec [0-9]{4} at midnight in Kuala Lumpur/)
   assert.equal(await receiver.locator('#viewTree').count(),0)
-  assert.equal(await receiver.evaluate(async()=> (await fetch('/api/tree',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:location.hash.slice(1).split('.')[0]})})).status),404)
+  assert.equal(await receiver.evaluate(async()=> (await fetch('/api/tree',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:WishLock.parts(location.hash.slice(1))[0]})})).status),404)
   const embargo=await receiver.evaluate(async()=>{const post=async(op,obj)=>fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)})
-   const r=await (await post('view',{key:location.hash.slice(1).split('.')[0],now:9999999999999})).json()
+   const r=await (await post('view',{key:WishLock.parts(location.hash.slice(1))[0],now:9999999999999})).json()
    return [r.role,r.count,!('notes' in r||'join' in r||'owner' in r||'uid' in r),(await post('create',{})).status]
   })
   assert.deepEqual(embargo,['gift',undefined,true,400])
@@ -244,7 +264,7 @@ const safe=e=>String(e.message).replace(/[a-f0-9]{32,}/g,'(private)').slice(0,45
    const removed=await organiser.evaluate(async key=>{
     const post=async op=>(await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})})).status
     return [await post('destroy'),await post('view')]
-   },new URL(link).hash.slice(1).split('.')[0])
+   },cleanup.get(link))
    assert.deepEqual(removed,[200,404]);console.log('PASS synthetic gift removed and unavailable')
   }}finally{await browser.close()}
  }

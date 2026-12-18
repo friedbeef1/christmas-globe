@@ -1,5 +1,4 @@
-import {design} from './ornaments.mjs'
-import {engrave} from './baubles.js'
+import {engrave,design} from './baubles.js'
 import * as T from 'three'
 import {flurry} from './snow.cjs'
 export function seed(s){return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
