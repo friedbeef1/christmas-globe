@@ -1,3 +1,4 @@
+const unwrapSteps=require('./unwrap-steps.cjs')
 // Local Worker only. No shared gift, clipboard, external messaging or real dates.
 const assert=require('node:assert/strict'),{chromium}=require('playwright-core')
 const fs=require('node:fs'),base='http://127.0.0.1:7897/'
@@ -20,7 +21,7 @@ const executablePath=process.env.CHROME_BIN
  }
  let owner,ownerKey
  try{
-  await p.goto(base);await show('#newGift');await p.evaluate(()=>document.fonts.ready)
+  await p.goto(base);await show('#startTree');await p.evaluate(()=>document.fonts.ready)
   const failures=[]
   for(const [width,height] of [[320,568],[344,882],[390,844],[375,667],[360,340],[844,390],[750,840],[1366,840]]){
    await p.setViewportSize({width,height});await p.waitForTimeout(130)
@@ -32,15 +33,15 @@ const executablePath=process.env.CHROME_BIN
     const rect=line.getBoundingClientRect()
     return rect.top>document.querySelector('#portal .labelPaper').getBoundingClientRect().bottom&&rect.left>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight
    }),'homepage byline clears tag and fits screen '+width)
-   const missed=await p.evaluate(()=>['startTree','newGift','sample','help','sound'].filter(id=>{
+   const missed=await p.evaluate(()=>['startTree','sample','help','sound'].filter(id=>{
      const el=document.getElementById(id),r=el.getBoundingClientRect()
      return !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
    }))
    if(missed.length)failures.push([width,missed])
   }
   assert.deepEqual(failures,[]);console.log('PASS home actions reachable across eight screen sizes')
-  await p.setViewportSize({width:390,height:844});await tap('#newGift')
-  await p.fill('#sender','Avery');await p.fill('#name','June');await p.selectOption('#zone','Asia/Kuala_Lumpur')
+  await p.setViewportSize({width:390,height:844});await tap('#startTree')
+  await p.fill('#sender','James');await p.fill('#name','June');await p.selectOption('#zone','Asia/Kuala_Lumpur')
   await p.fill('#group','Class of 96')
   const inbox=await p.evaluate(async()=>{
    const id=crypto.randomUUID()
@@ -97,23 +98,26 @@ const executablePath=process.env.CHROME_BIN
   assert.notEqual(reports[2].id,reports[0].id)
   console.log('PASS simulated report privacy, cancel, offline, duplicate tap, throttling, uncertain delivery, status and return')
   await tap('#practice');await show('#join');assert.equal(await p.locator('#remind').count(),0)
-  await tap('#join');await p.fill('#author','Avery');await p.fill('#text','A star in a box')
+  await tap('#join');await p.fill('#author','James');await p.fill('#text','A star in a box')
   await tap('input[value=star]');const firstIdea=await p.innerText('#prompt');await tap('#idea')
   assert.notEqual(await p.innerText('#prompt'),firstIdea);assert(await p.isChecked('input[value=star]'))
   assert.equal(await p.inputValue('#text'),'A star in a box');await tap('#review');await tap('#submitNote')
-  await tap('#openPractice');await tap('#unseal');await tap('#album');await show('.row')
+  await tap('#openPractice');await unwrapSteps(p);await tap('#album');await show('.row')
   assert((await p.innerText('dialog[open]')).includes('Class of 96'))
   await tap('#return');await tap('#help');await tap('#practiceReturn');await show('#setupAgain')
-  await tap('#setupAgain');await show('#name');assert.equal(await p.inputValue('#group'),'Class of 96');assert.equal(await p.inputValue('#sender'),'Avery')
+  await tap('#setupAgain');await show('#name');assert.equal(await p.inputValue('#group'),'Class of 96');assert.equal(await p.inputValue('#sender'),'James')
   assert.equal(await p.inputValue('#name'),'June');assert.equal(await p.inputValue('#zone'),'Asia/Kuala_Lumpur')
   await tap('#help');assert.equal(await p.isChecked('#shake'),false);await tap('.close')
-  await tap('#make');await show('#copyOwner');owner=p.url()
+  await tap('#inviteFirst');await show('#copyOwner');owner=p.url()
   ownerKey=await p.evaluate(()=>WishLock.parts(location.hash.slice(1))[0])
   const count=()=>p.evaluate(async()=>{const r=await fetch('/api/view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:WishLock.parts(location.hash.slice(1))[0]})});return (await r.json()).count})
   await tap('#skipOwner');await tap('#more');await tap('#practice');await tap('#setupAgain');await show('#inviteMessage')
   assert.equal(p.url(),owner);assert.equal(await count(),0)
   await tap('#join');await tap('[data-edit="0"]');assert.equal(await p.inputValue('#text'),'A star in a box')
   await tap('#review');await tap('#change');assert.equal(await count(),0);await tap('#review');await tap('#submitNote')
+  await show('#inviteMessage.primary');await show('#remind.secondary')
+  await tap('#inviteMessage');await show('#copyMessage');await tap('#cancelShare')
+  await tap('#remind');await show('#calendarFile');await tap('#dismissReminder')
   await tap('#returnOwner');await show('#giftMessage');assert.equal(await count(),1)
   await tap('#remind');await p.check('#includeName')
   const file=p.waitForEvent('download')
@@ -149,9 +153,9 @@ const executablePath=process.env.CHROME_BIN
    assert.equal(p.url(),owner)
   }
   console.log('PASS local sharing opens isolated recipient countdown and blank contributor form, leaves organiser in place')
-  await tap('#more');await tap('#destroy');await tap('#keepGift');await tap('#destroy');await tap('#confirmDelete');await show('#newGift')
+  await tap('#more');await tap('#destroy');await tap('#keepGift');await tap('#destroy');await tap('#confirmDelete');await show('#startTree')
   await p.goto(owner);await show('#home');assert.equal(await p.locator('#retry').count(),0);owner=null
-  await tap('#home');await show('#newGift')
+  await tap('#home');await show('#startTree')
   assert.equal(await p.locator('#openSaved,#chooseSaved,input[type=file]').count(),0)
   await tap('#sample');await show('#unseal');await tap('#help');await show('#problem')
   assert.equal(await p.locator('#loadGift,#exportGift,#import,#copyRecovery').count(),0)
@@ -163,4 +167,4 @@ const executablePath=process.env.CHROME_BIN
   if(owner)await p.evaluate(key=>fetch('/api/destroy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})}),ownerKey).catch(()=>{})
   await b.close()
  }
-})().catch(e=>{console.error(e.stack.replace(/#(?:s[A-Za-z0-9_-]{32}|[a-f0-9]{48}|reminder-)[^\s]*/g,'#[private]').replace(/[a-f0-9]{32,}/g,'[private]').slice(0,550));process.exitCode=1})
+})().catch(e=>{console.error(e.stack.replace(/[a-f0-9]{32,}/g,'[private]').slice(0,550));process.exitCode=1})

@@ -1,7 +1,6 @@
 /* Christmas Globe · R2 stationery */
 main:has(#portal.cards:not([hidden])){background:#091d32 url("SKY_URL") center/cover}
 main:has(#portal.cards:not([hidden])) :is(#land,#flakes){display:none}
-main:has(#portal.cards:not([hidden])):not(:has(#claimGift,#unwrapGift,#greeting,#portal #simulate)) header #sound[aria-pressed=false]{display:none}
 #cardStars{display:none;position:absolute;inset:0;pointer-events:none}
 main:has(#portal.cards:not([hidden])) #cardStars{display:block}
 #cardStars img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -140,7 +139,7 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
 }
 #remind:not(.primary){font:600 14px/1.3 Sans;gap:7px;min-height:44px;color:#844522;max-width:100%}
 #remind svg{width:18px;height:18px;stroke:currentColor;flex-shrink:0}
-#portal.cards #remind:not(.primary){border-top:1px solid #decead;width:100%;border-radius:0;margin-top:9px;padding-top:8px}
+#portal.cards #remind.secondary{display:flex;width:100%;min-height:50px;margin:7px auto 4px;padding:10px 8px;gap:7px;color:#104c40;border:1px solid #63887a;font:640 15px/1.25 Sans;text-wrap:balance}
 #portal.sealed #remind{color:#78222a;font-size:clamp(12px,6cqw,15px);gap:5px}
 #calendar{overflow-wrap:anywhere}
 #calendar h2{font:600 36px/1.06 Display;margin:15px 0}
@@ -180,7 +179,6 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
 #portal.composer .inside{text-align:left}
 #portal.composer :is(h2,.mini,.tally,.groupName){text-align:center}
 #portal.composer #prompt{font:500 16px/1.3 Sans;margin:2px 0 7px;color:#745025}
-#portal.composer #audience{display:block;margin:10px 0 14px;font-size:14px}
 #portal.composer textarea{resize:vertical;line-height:1.4}
 #portal.cards .passAlong{border-top:1px solid #ddcbae;margin-top:12px}
 #portal.cards .passAlong .primary{margin-top:16px;background:#822637;color:#fff8ed}
@@ -195,7 +193,15 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
  #portal.cards .ornamentGrid img.bauble{width:41px}
 }
 
-#content .audience{display:block;color:#4d605a;font:400 14px/1.4 Sans;margin-bottom:16px}
+.wishPrivacyNotes{margin:8px auto;text-align:left;color:#415854;font:400 14px/1.4 Sans}
+.wishPrivacyNotes #scopeHelp:empty{display:none}
+.wishPrivacyNotes ul{padding-inline-start:18px;margin:0}
+.wishPrivacyNotes li+li{margin-top:6px}
+.wishPrivacyNotes li::marker{color:#995524}
+.wishPrivacyNotes a{color:#105342;text-underline-offset:3px}
+.wishPrivacyNotes details[open] ul{margin:0 0 4px}
+#content:has(.wishPrivacyNotes details[open]) .actions{margin-top:6px}
+.wishPrivacyNotes details a{display:inline-block;padding-block:10px;line-height:24px;max-width:100%}
 
 /* Leave the question and the writer's own words visually distinct. */
 #portal.composer .inside h2{font-size:clamp(29px,8.4vw,34px);margin-block:10px}
@@ -278,8 +284,11 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
 #portal #removeWish,#portal #confirmRemoval{color:#872419}
 
 .inside a.sourceLink{color:#105342;font-weight:650;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
-#content .sourceInfo{margin:16px 0 12px;line-height:1.6}
-.sourceInfo strong{font:600 20px/1.2 Display;color:#143e35}
+#content>.sourceInfo{margin:12px 0;line-height:1.6}
+.inside .sourceInfo summary,#portal .sourceInfo summary{cursor:pointer;display:flex;gap:9px;align-items:center;justify-content:center;min-height:44px;font:600 14px/1.35 Sans;color:#105342;list-style:none;text-decoration:none}
+.sourceInfo summary::-webkit-details-marker{display:none}
+.sourceInfo summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.sourceInfo[open] summary::after{transform:translateY(2px) rotate(225deg)}
 
 #portal.claimTag .claimWarning,#portal.claimTag #issue{font:530 13px/1.28 Sans;max-width:100%;margin:4px 0;overflow-wrap:anywhere}
 #portal.claimTag #issue:empty{display:none}
@@ -300,3 +309,34 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
  text-shadow:0 1px 3px #480a15
 }
 #content .creatorCredit{display:block;margin:5px auto 0;color:#75502a;font:550 13px/1.45 Sans,sans-serif;text-wrap:balance}
+
+.treeChoice{display:flex;background:#f3ead9;border-radius:32px;padding:4px;margin:16px 0}
+.treeChoice svg{width:17px;height:17px;flex:none}
+.treeChoice #forOne{flex:1.55}
+@media(max-width:360px){.treeChoice button:is(#forOne,#forAll){font-size:13px;padding-inline:3px}}
+#portal #audienceHint{margin:-4px auto 18px;font-size:15px;line-height:1.4}
+.treeChoice button{flex:1;gap:5px;border-radius:28px;color:#15443c;font:650 14px Sans;min-height:46px;padding:4px 8px}
+.treeChoice button[aria-pressed=true]{color:#fff9ed;background:#11483e}
+.cards #groupNote{color:#174d40;font-weight:600;line-height:1.45}
+.cards .groupStatus{color:#885022;margin:8px auto;font-size:15px}
+.cards .groupReceipt{margin:8px auto}
+@media(prefers-reduced-motion:no-preference){
+ .groupReceipt svg{animation:hang .65s ease-out;transform-origin:50% 0}
+ @keyframes hang{0%{transform:translateY(-10px) rotate(-14deg)}50%{transform:rotate(8deg)}80%{transform:rotate(-3deg)}}
+}
+
+.groupView #sendNext svg,.groupView #shareApp{display:none}
+.groupView #title .eyebrow{display:none}
+.groupView #sendNext{max-width:95%;text-align:center}
+.groupView #album{max-width:min(220px,94vw)}
+
+.groupView #title h1 em.longName{display:block;font-size:min(var(--group-size),5.3dvh);line-height:1.12;margin:4px auto;overflow-wrap:anywhere;max-width:85vw}
+@media (orientation:landscape) and (max-height:600px){
+ .groupView #title h1 em.longName{font-size:min(calc(var(--group-size) * .52),5dvh);max-width:38vw}
+}
+#portal.cards .groupActions{display:grid;grid-auto-rows:1fr;gap:9px;margin:18px auto 4px}
+#portal.cards .groupActions > button:is(.primary,.secondary,#remind){
+ display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;
+ margin:0;padding:7px 8px;gap:7px;font:650 15px/1.25 Sans;text-wrap:balance
+}
+#portal.cards .groupActions svg{width:19px;height:19px;flex-shrink:0}

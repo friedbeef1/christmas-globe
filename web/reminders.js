@@ -38,15 +38,15 @@ export async function recoverReminder(hash){
  }catch{}
 }
 const bell='<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M5 10a7 7 0 1 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7Zm5 10a2.5 2.5 0 0 0 4 0M12 1v2"/></svg>'
-export function reminderButton(owner=false,prominent=false){
- const label=owner?'Remind me on Christmas morning':'Remind me'
- return '<button id="remind"'+(prominent?' class="primary"':'')+'>'+bell+'<span>'+label+'</span></button>'
+export function reminderButton(owner=false){
+ const label=owner?'Remind me on Christmas Day':'Remind me'
+ return '<button id="remind"'+(owner?' class="secondary"':'')+'>'+bell+'<span>'+label+'</span></button>'
 }
 export function offerReminder(v,route){
  const owner=v.role==='owner'
  const sheet=$('sheet')
- const title=owner?'Remember to share':'Remember to open'
- const prompt=owner?'Share the tree or tell '+v.name+' their wishes are ready.':'Come back to read your Christmas wishes.'
+ const title=v.community?'Open our group tree':owner?'Remember to share':'Remember to open'
+ const prompt=v.community?'Come back to read everyone’s wishes together.':owner?'Share the tree or tell '+v.name+' their wishes are ready.':'Come back to read your Christmas wishes.'
  const missing=owner?'Keep your private organiser link.':'Keep the original message.'
  $('content').innerHTML='<section id="calendar">'+
   '<div class="eyebrow">Just for you</div><h2 id="heading">'+title+'</h2>'+

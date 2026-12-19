@@ -1,3 +1,4 @@
+const unwrapSteps=require('./unwrap-steps.cjs')
 // Check actual painted text. Non-empty button.innerText can still look blank.
 const {chromium}=require('playwright-core'),fs=require('node:fs'),assert=require('node:assert/strict')
 const html=fs.readFileSync(process.env.PREVIEW_HTML||'public/index.html','utf8')
@@ -44,7 +45,7 @@ async function ink(page,cdp,tag){
   })
   await p.goto('https://globe.example/#demo',{waitUntil:'domcontentloaded'})
   await p.waitForSelector('#unseal')
-  assert.equal(await p.innerText('#unseal'),'Unfold to unwrap')
+  assert.equal(await p.innerText('#unseal'),'← Undo the bow')
   await ink(p,cdp,fault?'font-fault':'cover')
   if(!fault){
    await p.tap('#help');await p.tap('#sheet .close')
@@ -54,7 +55,7 @@ async function ink(page,cdp,tag){
    await p.waitForTimeout(250)
    await ink(p,cdp,'resume')
   }
-  await p.tap('#unseal');await p.waitForSelector('#album')
+  await unwrapSteps(p);await p.waitForSelector('#album')
   await p.close()
  }
  console.log('PASS painted Fold cover, resize, resume, font fault and tap fallback')

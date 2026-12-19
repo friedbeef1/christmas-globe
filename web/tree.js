@@ -51,3 +51,14 @@ export function bindTree(v,key,api){
   }finally{trigger.removeAttribute('aria-busy')}
  })
 }
+
+// A group invitation opens the real globe, with its actions accessible from More.
+export async function groupGlobe(v,key,api,trigger,actions){
+ const load=()=>api('tree',{key})
+ const [data,first]=await Promise.all([load(),identify(measure())])
+ if(!trigger.isConnected)return
+ if(!!data.sealed!==v.sealed)return location.reload()
+ const {name,group,zone,when,community,sealed}=v
+ reveal({name,group,zone,when,community,sealed},data,first,load,trigger,
+  after=>api('sharedList',{key,after}),null,actions)
+}

@@ -10,15 +10,27 @@ A Christmas tree you can send to someone. Invite friends to hang illustrated wis
 
 Versions published through [Web v13](https://github.com/friedbeef1/christmas-globe/blob/162a216/LICENSE) keep their original 0BSD terms. Third-party licences remain unchanged. See [Notices](NOTICE.md).
 
-## Web · Source · 181226 v18
+## Check the public website
 
-This release adds the creator credit and MIT licence to the public v13 codebase.
+**Christmas Globe · Web · Source · 191226 v1** includes the browser sources for **Christmas Globe · Web · 191226 v18**. The [independent verification instructions](https://github.com/friedbeef1/christmas-globe-privacy) include checksums, a local file checker and a dependency-free command. Never give a verifier your private link.
 
-New trees use separate short links for the organiser, friends and recipient. The browser holds the secret after `#`. The server stores a lookup hash and encrypted key material. Keep the full link private, including the fragment. Avoid URL shorteners that save the destination. Edit and recovery links can be longer.
+To reproduce the whole public HTML page from this checkout, use LF line endings and Node.js 22.13 or newer. Run these commands in a clean copy.
 
-This edition includes the foldable unwrapping sequence, the revised tag lettering, music controls and the Google Calendar reminder update. It uses a locally generated soundtrack and independent storage. The browser encryption source matches the hosted v17 release. The complete HTML differs.
+```sh
+npm ci --ignore-scripts
+curl -fsS https://christmas.anyinkling.com/ -o public-response.html
+node build.cjs --verify public-response.html
+```
 
-For upgrades, back up your own database securely. The Worker adds an empty `tree_links` table and retains previous trees. Older releases cannot open links created by this version.
+The audit build checks the entire downloaded response against the pinned SHA-256 before using only the music inside its score template. This audio is outside the source licence. No JavaScript, CSS or markup is copied from the response. The build bundles the files under `web/` with the pinned release bundler, embeds fonts and illustrations, includes the licence notices and compares every resulting byte. A changed release or an appended browser script fails the check. Keep the downloaded response out of Git.
+
+The ordinary build uses locally generated piano music, a self-hosting label, a reserved analytics origin and operator-specific wording. The self-hosted Worker has its own configuration, storage names and analytics settings. A successful page comparison cannot attest to server operations or guarantee what another visitor received. A changed client could capture words and keys.
+
+## What's included
+
+Choose a personal tree or a group tree. On a personal tree, the organiser can read and remove private wishes before claim. On a group tree, the organiser can review wishes and everyone with the group link can read included wishes when the tree opens. Group trees can open immediately or on Christmas Day. Approval is optional.
+
+The browser holds the secret after `#`. The server stores a lookup hash and encrypted key material. Names, group titles, ornaments, times and posted thank-yous remain readable. Keep full links private and avoid shorteners that store the destination. Older trees can contain unencrypted text. Back up your database before upgrading.
 
 ## Run it locally
 
@@ -31,7 +43,7 @@ npm ci
 npm run dev
 ```
 
-Open [the local site](http://127.0.0.1:7897/). Use **Try a sample** to unwrap a complete tree. To try a group tree, create one, save the organiser link privately and open the invitation in a different browser profile. The recipient link stays locked until Christmas in the selected time zone. Local links only work on your machine. Use invented wishes while testing.
+Open [the local site](http://127.0.0.1:7897/). Use **Try a sample** to unwrap a complete tree. For a group tree, add the first wish and open the invitation in a different browser profile. For a personal tree, the recipient link stays locked until Christmas in the selected time zone. Local links only work on your machine. Use invented wishes while testing.
 
 The build creates a single HTML page. The Worker handles sharing, storage and the Christmas lock, so serve it with the included local server. Restart the dev command after changing browser code.
 
@@ -61,7 +73,7 @@ Before inviting people, check the privacy and reporting copy for your installati
 
 ### Optional analytics
 
-Analytics is disabled in a fresh installation. The only enabled browser origin in the example code is the reserved test address `https://counts.example`. Tests use invented values and intercept requests.
+Analytics is disabled in a fresh installation. The only enabled browser origin in the ordinary self-hosted build is the reserved test address `https://counts.example`. Tests use invented values and intercept requests.
 
 To use your own Google Analytics property, set the origin in `web/counts.mjs` to match your HTTPS site, rebuild, and set the Worker secret `GLOBE_GA4` to your measurement ID and API secret separated by a colon. Keep the secret out of Git, browser code and configuration files. Review the notice and consent settings for your audience before enabling collection. The example counts actions by default on the configured origin, respects browser privacy signals and offers an opt-out in Help and Privacy. Only daily totals are forwarded, grouped by Malaysia time.
 

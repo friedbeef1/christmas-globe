@@ -11,3 +11,5 @@ public/
 .DS_Store
 coverage/
 test-results/
+
+public-response.html

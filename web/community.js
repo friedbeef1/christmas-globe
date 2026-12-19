@@ -1,0 +1,54 @@
+import {action,base,btn,copy,date,esc,form,primary,share,wishesClosed} from './cards.js'
+import {groupGlobe} from './tree.js'
+import {reminderButton,offerReminder} from './reminders.js'
+import {bauble} from './baubles.js'
+const $=id=>document.getElementById(id)
+export function groupPrivacy(v){
+ const timing=v.sealed?' from '+esc(date(v)):v.approvalRequired?' once included':' now'
+ return `<div class="wishPrivacyNotes">
+ <small id="groupNote">Anyone with the tree link can read your name and wish${timing}.${v.approvalRequired?' Approval is on. Pending wishes stay hidden while it’s on.':''}</small>
+ <details class="sourceInfo"><summary>Who can read my wish?</summary>
+ <ul><li>Anyone can forward this link.</li><li>The organiser can read and remove wishes at any time, including before Christmas.</li>
+ <li>Only you can edit your wish. Edits need fresh approval if review is on.</li>
+ <li>Your device encrypts your words. The database alone can’t unlock them.</li></ul>
+ <a href="/#privacy" target="_blank" rel="noopener noreferrer">How we protect your wishes</a></details></div>`
+}
+export async function groupPage(v,join,{api,go,edits,write,forget},saved){
+ const closed=wishesClosed(v), mine=edits(join)
+ const waiting=saved?.approvalRequired&&!saved.approved
+ const prompt=v.sealed?'Wishes open on '+date(v)+'.':'Anyone with this link can read the wishes now.'
+ const state=closed?(v.gathering==='paused'?'Signing is paused.':'Signing has closed.'):v.approvalRequired?'The organiser reviews new wishes.':''
+ const invitation={...v,join}
+ form(v.name,`<p class="groupStatus">${esc(prompt)} ${esc(state)}</p>
+ ${saved?'<div class="groupReceipt">'+bauble(saved.ornament,true)+'<p>'+(waiting?'Your wish is waiting for review.':'Your wish is on the tree.')+'</p></div>':''}
+ <div class="groupActions">${primary('inviteMessage',closed?'Share the tree':'Invite more friends','chat')}
+ ${btn('viewTree','View the tree','secondary','tree')}
+ ${v.sealed?reminderButton(true):''}</div>
+ ${closed?'':btn('join',mine.length?'Leave another wish':'Leave a wish')}
+ ${mine.map((_,i)=>btn('mine'+i,(closed?'View':'Edit')+' my wish'+(mine.length>1?' '+(mine.length-i):''))).join('')}
+ ${btn('sendGroup','Send your own tree')}`,'Our group tree','','hero')
+ action('inviteMessage',()=>share(invitation,true))
+ if(v.sealed)action('remind',()=>offerReminder(v,join))
+ action('sendGroup',()=>go('create'))
+ const compose=async edit=>{
+  const key=edit||join
+  try{
+   const fresh=await api('view',{key})
+   if(!edit&&wishesClosed(fresh))return go(join)
+   write(fresh,key,join)
+  }catch(error){
+   if(edit&&error.status===404){forget(join,edit);return go(join)}
+   throw error
+  }
+ }
+ if(!closed)action('join',()=>compose())
+ mine.forEach((edit,i)=>action('mine'+i,()=>compose(edit)))
+ const trigger=$('viewTree')
+ const show=()=>groupGlobe(v,join,api,trigger,{
+  saved,waiting,closed,paused:v.gathering==='paused',mine:mine.length,
+  invite:()=>$('inviteMessage').click(),write:()=>$('join').click(),
+  remind:()=>$('remind').click()
+ })
+ action('viewTree',show)
+ await show()
+}

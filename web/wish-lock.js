@@ -128,8 +128,9 @@ globalThis.WishLock = (() => {
    if(!priv||await fingerprint(pub,priv)!==proof)invalid()
    const audience=await audienceKey(priv),shareProof=await fingerprint(pub,audience)
    const ids=data.short===undefined?null:await tokens(data.short)
+   if(data.community&&ids)delete ids.gift
    const links=ids?await envelopes(ids,priv,pub+'.'+audience):undefined
-   const r=await send(op,{links,shareProof,request,name,sender,group,zone,expected,pub,proof,moderated:true})
+   const r=await send(op,{...(data.community?{community:data.community}:{}),links,shareProof,request,name,sender,group,zone,expected,pub,proof,moderated:true})
    if(ids){
     if(!r.compact)invalid()
     return ids
@@ -139,6 +140,7 @@ globalThis.WishLock = (() => {
   const [key,secret,group]=await resolve(data.key,send)
   const {start,slot,after,ref,index}=data
   let payload={key,start,slot,after,ref,index}
+  if(op==='gather')payload.state=data.state
   if(op==='claim')payload.secret=split(data.secret)[0]
   if(op==='thanks')payload={key,text:data.text,remove:data.remove}
   if(op==='add'||op==='update'){
@@ -187,7 +189,7 @@ globalThis.WishLock = (() => {
      if(!audience||!/^[a-f0-9]{48}$/.test(v.join))invalid()
      cache.set(ids.join,{role:'join',parts:[v.join,v.pub,audience]})
      v.join=ids.join
-     v.gift=ids.gift
+     if(!v.community)v.gift=ids.gift
     }else{
      v.join+='.'+v.pub+(audience?'.'+audience:'')
      v.gift+='.'+secret

@@ -1,12 +1,13 @@
 import {cover,expanded,measure,segmentAxis,foldAxis} from './cover.cjs'
 import {mountLid,unwrapHints} from './lid.js'
-import {frame} from './progress.cjs'
+import {frame,stops,coverStops,bare} from './progress.cjs'
 import {native} from './portal.js'
 const $=id=>document.getElementById(id)
 export function wrap(name,reduce,onOpen,initial,onGesture,group){
  const main=document.querySelector('main'),area=$('wrap')
  const first=initial||measure(),compact=!native&&!!cover(first)
  delete area.dataset.fold
+ area.classList.remove('coverSequence')
  area.classList.toggle('cover',compact)
  area.hidden=false;main.classList.add('wrapped')
  const restore=mountLid(area,name,'',group)
@@ -18,58 +19,55 @@ export function wrap(name,reduce,onOpen,initial,onGesture,group){
   '<div class="bookPanel '+side+'" aria-hidden="true"><div class="bookPaper"><svg class="foil"><rect width="100%" height="100%" fill="url(#winter)"/></svg></div></div>'
  ).join(''))
  let p=0,drag,sim=false,done=false,playing=0
- let hinge=compact,step=0
+ // Never require a hinge solely because an ordinary phone has a narrow screen.
+ let strict=compact&&!!first.known,step=0,pending,target=null
  const postureMedia=matchMedia('(device-posture: folded)')
- const finish=document.createElement('button')
- finish.id='finishFold';finish.hidden=true;finish.textContent='Unfold more or tap to finish'
+ const finish=document.createElement('div')
+ finish.setAttribute('role','status')
+ finish.id='finishFold';finish.hidden=true;finish.textContent='Unfold fully to open'
  area.append(finish)
- let pending,axis=segmentAxis(),bent=!!first.folded,target=null,manual=false
- const partial=.60
- function onCover(d){
-  // On a Flip, the tall inner display can look like a narrow Book cover.
-  if(axis==='flip'&&d.sh>575&&d.sh>=first.sh&&d.sh>d.sw)return false
-  return cover({...d,folded:false,known:first.known,flip:first.flip})
- }
+ const sequence=()=>strict||sim?coverStops:stops
+ const blocked=()=>step>=3||target!==null
+ function displayOnInside(){return compact&&expanded(first,measure())}
  function detach(){
   clearTimeout(pending)
+  $('sheet').removeEventListener('close',displayChange)
   area.onsimulate=null;removeEventListener('resize',displayChange)
   document.removeEventListener('visibilitychange',displayChange)
   removeEventListener('pageshow',displayChange)
   removeEventListener('globehinge',nativeAngle)
-  navigator.devicePosture?.removeEventListener('change',postureChange)
-  postureMedia.removeEventListener?.('change',postureChange)
+  navigator.devicePosture?.removeEventListener('change',displayChange)
+  postureMedia.removeEventListener?.('change',displayChange)
  }
  function displayChange(){
-  axis=segmentAxis()||axis
+  if(!compact||done||sim)return
   clearTimeout(pending)
-  // Posture and viewport updates can arrive in either order. In particular,
-  // "continuous" can mean flat on the inside OR back on the cover.
+  // Wait for screen and visual viewport to agree. Rotation alone is insufficient.
   pending=setTimeout(()=>{
-   if(done||sim||drag||manual||document.hidden||$('sheet').open)return
-   const d=measure(),inner=expanded(first,d)
-   if(!inner&&onCover(d)){
+   if(done||sim||document.hidden||$('sheet').open)return
+   const d=measure(),inside=expanded(first,d)
+   if(!inside){
     if(target!==null){
-     cancelAnimationFrame(playing);playing=0;target=null;hinge=true
-     delete area.dataset.fold;finish.hidden=true;present.inert=false;update(0)
+     cancelAnimationFrame(playing);playing=0;target=null
+     delete area.dataset.fold;finish.hidden=true;present.inert=false
+     update(bare)
     }
-    bent=d.folded
     return
    }
-   if(inner||bent||d.folded){
-    bent ||= d.folded
-    follow(d.folded?partial:1,axis||foldAxis(first,d))
-   }
+   if(drag){const start=drag.start;drag=null;delete main.dataset.busy;update(start)}
+   // A real display transition can identify a cover even if the model was hidden.
+   strict=true
+   if(playing&&target===null){displayChange();return}
+   follow(d.folded ? .78 : 1,segmentAxis()||foldAxis(first,d))
   },150)
  }
- // Web posture has no angle. Ease to the observed stage and hold there.
- // Never replay the bow when a late signal changes the destination.
  function follow(goal,direction){
   if(done||goal===target)return
   cancelAnimationFrame(playing)
-  const start=target===null?0:(p-.59)/.41
+  const start=p
   target=goal;area.dataset.fold=direction
   finish.hidden=true;present.inert=true
-  tween(start,goal,Math.max(1,Math.abs(goal-start)*1120),unwrap)
+  tween(start,goal,Math.max(1,Math.abs(goal-start)*1980),unwrap)
  }
  function tween(start,goal,duration,draw){
   // Draw the first frame while the paper still covers the warming globe.
@@ -79,38 +77,37 @@ export function wrap(name,reduce,onOpen,initial,onGesture,group){
    if(!document.hidden&&!$('sheet').open)elapsed+=Math.max(0,Math.min(70,t-previous))
    previous=t
    const a=reduce()?1:Math.min(1,elapsed/duration)
-   draw(a===1?goal:start+(goal-start)*a*a*(3-2*a))
+   draw(a===1?goal:start+(goal-start)*a)
    playing=a<1?requestAnimationFrame(animate):0
-   if(!playing&&!done)finish.hidden=false
+   if(!playing&&!done&&target!==null)finish.hidden=false
   }
   playing=requestAnimationFrame(animate)
  }
- finish.onclick=()=>{
-  manual=true;onGesture?.();follow(1,area.dataset.fold)
- }
- function unwrap(t){
-  // Release the bow as the hinged lid starts moving. Keep the tree warm
-  // behind the paper even on the very first frame of an automatic unfold.
-  const bow=Math.min(1,t*2.1),band=Math.min(1,Math.max(0,(t-.08)*2))
-  main.style.setProperty('--r',bow*bow)
-  main.style.setProperty('--x',band*band)
-  update(.59+.41*t,true)
- }
- function update(n,keepBow=false){
+ function unwrap(t){update(t,true)}
+ function update(n,folding=false){
  p=Math.min(1,Math.max(0,n))
- let f=frame(p)
- if(!keepBow){main.style.setProperty('--r',f.ribbon);main.style.setProperty('--x',f.paper)}
- main.classList.toggle('revealing',p>.5)
- const lift=Math.min(1,Math.max(0,(p-.59)/.41))
- area.style.setProperty('--lift',String(lift))
+ const {across,loosen,bow,length,lift,step:state}=frame(p,sequence())
+ area.style.setProperty('--x',across)
+ area.style.setProperty('--loosen',loosen)
+ area.style.setProperty('--r',bow)
+ area.style.setProperty('--lastBand',length)
+ area.style.setProperty('--lift',lift)
+ main.classList.toggle('revealing',p>.39)
  main.style.setProperty('--greeting',area.dataset.fold==='book'?Math.max(0,Math.min(1,(lift-.82)/.18)):1)
- let state=p<.29?0:p<.59?1:p<1?2:3
  if(state>step&&native&&!sim)window.GlobeControls?.tick()
  step=state
  // Keep the current instruction until the user releases a completed pull.
- if(!drag&&state<3&&(sim||!keepBow)){
-  const tip=sim?'Slide to unfold':hinge?'Unfold to unwrap':unwrapHints[state]
+ if(!drag&&!folding&&p<1){
+  const wait=step===3
+  label.dataset.step=step
+  label.disabled=wait
+  if(wait)label.removeAttribute('aria-description')
+  else label.setAttribute('aria-description','Drag as shown or tap for the next step')
+  const tip=step===3?(sim?'Slide to unfold':'Unfold to open'):
+   step===2&&(strict||sim)?'Slide ribbon off ↑':unwrapHints[step]
   if(label.textContent!==tip)label.textContent=tip
+  area.classList.toggle('coverSequence',strict)
+  if(sim&&step===3)$('foldControl').hidden=false
  }
  if(p>=1&&!done){
  done=true;if(native)window.GlobeControls?.stop();area.hidden=true;main.classList.remove('wrapped','revealing')
@@ -118,28 +115,28 @@ export function wrap(name,reduce,onOpen,initial,onGesture,group){
  onOpen()
  }}
  function auto(gesture=false){
- if(done||playing||drag||sim)return
+ if(done||playing||drag||blocked()||displayOnInside())return
  if(gesture)onGesture?.()
- manual=true
- tween(Math.max(.59,p),1,790,n=>update(n,true))
+ const goal=sequence()[step+1]
+ tween(p,goal,Math.max(1,(goal-p)*1740),n=>update(n))
  }
  // Pointer taps are handled on release. Only keyboard/assistive clicks
  // should open here, or a synthetic click after a pull can skip the next step.
  label.onclick=e=>{if(!e.detail)auto(true)}
  const toggle=()=>{
-  if(playing||drag||done)return
-  sim=!sim;hinge=false;$('foldControl').hidden=!sim
+  if(playing||drag||done||strict||target!==null)return
+  sim=!sim;$('foldControl').hidden=true
   if(sim)area.dataset.fold=$('direction').value
   else delete area.dataset.fold
   $('angle').value=0;$('degrees').textContent='0°';update(0)
  }
  area.onsimulate=toggle
  $('endSim').onclick=toggle
- $('direction').onchange=e=>{area.dataset.fold=e.target.value;unwrap($('angle').value/180)}
- $('angle').oninput=e=>{$('degrees').textContent=e.target.value+'°';unwrap(e.target.value/180)}
+ const simulatedLift=()=>bare+(1-bare)*Number($('angle').value)/180
+ $('direction').onchange=e=>{area.dataset.fold=e.target.value;if(sim&&step===3)unwrap(simulatedLift())}
+ $('angle').oninput=e=>{$('degrees').textContent=e.target.value+'°';if(sim&&step===3)unwrap(simulatedLift())}
  present.onpointerdown=e=>{
-  if(e.button!==0||e.target.closest('button:not(#unseal)')||playing||sim||done||drag)return
-  hinge=false
+  if(e.button!==0||e.target.closest('button:not(#unseal)')||playing||blocked()||done||drag||displayOnInside())return
   present.setPointerCapture(e.pointerId)
   drag={x:e.clientX,y:e.clientY,i:e.pointerId,start:p,step}
   main.dataset.busy='1'
@@ -148,28 +145,21 @@ export function wrap(name,reduce,onOpen,initial,onGesture,group){
  if(!drag||drag.i!==e.pointerId)return
  const x=e.clientX-drag.x,y=drag.y-e.clientY,j=drag.step
  if(Math.hypot(x,y)>=7)drag.moved=true
- let delta=(j===2?y:j===1?Math.abs(x):x)/(Math.min(present.clientWidth,present.clientHeight,450)*.245)
- let a=[0,.29,.59][j],b=[.29,.59,1][j]
+ let delta=(j===2?y:j===0?-x:x)/(Math.min(present.clientWidth,present.clientHeight,450)*.245)
+ let a=sequence()[j],b=sequence()[j+1]
  update(Math.min(.999,b,Math.max(a,drag.start+delta*(b-a))))
  }
  function release(e){if(!drag||drag.i!==e.pointerId)return
  const i=drag.step,tap=e.type==='pointerup'&&!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7;drag=null;delete main.dataset.busy
  if(tap&&!done){auto(true);return}
- if(!done){const a=[0,.29,.59][i],b=[.29,.59,1][i];const complete=e.type==='pointerup'&&p>=a+.56*(b-a)
+ if(!done){const a=sequence()[i],b=sequence()[i+1];const complete=e.type==='pointerup'&&p>=a+.56*(b-a)
  if(complete&&i===2)onGesture?.()
  update(complete?b:a)}}
  present.onpointerup=present.onpointercancel=present.onlostpointercapture=release
- function postureChange(){
-  if(sim||done||manual)return
-  if(measure().folded){
-   bent=true
-   if(target===null&&!drag){hinge=true;update(0)}
-  }
-  displayChange()
- }
- if(!native){
-  navigator.devicePosture?.addEventListener('change',postureChange)
-  postureMedia.addEventListener?.('change',postureChange)
+ if(compact){
+  $('sheet').addEventListener('close',displayChange)
+  navigator.devicePosture?.addEventListener('change',displayChange)
+  postureMedia.addEventListener?.('change',displayChange)
   addEventListener('resize',displayChange)
   addEventListener('pageshow',displayChange)
   document.addEventListener('visibilitychange',displayChange)
@@ -179,9 +169,11 @@ export function wrap(name,reduce,onOpen,initial,onGesture,group){
  if(!native||sim||drag||done||playing||document.hidden||$('sheet').open)return
  const v=Number(e.detail)
  if(v<0||v>1||!Number.isFinite(v))return
- hinge=true;area.dataset.fold=segmentAxis()||foldAxis(first,measure());unwrap(v)}
+ area.dataset.fold=segmentAxis()||foldAxis(first,measure());unwrap(v)}
  addEventListener('globehinge',nativeAngle)
  update(0)
- if(native){hinge=window.hasHinge===true;window.armGlobe?.()}
+ // Already on the inner display. Play the same timeline without a hinge round trip.
+ if(!native&&!compact&&first.known)follow(1,segmentAxis()||(first.flip?'flip':'book'))
+ if(native)window.armGlobe?.()
  return ()=>{if(!done)restore();done=true;cancelAnimationFrame(playing);delete main.dataset.busy;detach()}
 }

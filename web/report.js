@@ -18,7 +18,7 @@ export function openReport({modal,help,toast,fromHelp}){
  const sheet=$('sheet')
  modal('report','<h2 id="heading" tabindex="-1">Report a problem</h2>'+
   '<label for="details">What happened?</label><textarea id="details" rows="5" maxlength="1200" aria-describedby="reportPrivacy" placeholder="What did you try, and what went wrong?"></textarea>'+
-  '<p id="reportPrivacy">Only what you type goes to the site operator’s private Cloudflare inbox. Leave out names, private wishes and links.</p>'+
+  '<p id="reportPrivacy">Only what you type goes to James’s private Cloudflare inbox. Leave out names, private wishes and links.</p>'+
   '<p id="reportStatus" role="status"></p><div class="actions"><button id="cancel" class="secondary">Cancel</button><button id="save" class="primary" disabled>Send report</button></div>')
  const box=$('details'),send=$('save'),cancel=$('cancel'),status=$('reportStatus')
  const close=sheet.querySelector('.close')
@@ -45,7 +45,7 @@ export function openReport({modal,help,toast,fromHelp}){
  $('heading').focus({preventScroll:true})
  cancel.onclick=()=>{
   if(busy)return
-  if(unresolved&&!confirm('Discard this draft? This cannot undo a report that may already have reached the site operator.'))return
+  if(unresolved&&!confirm('Discard this draft? This cannot undo a report that may already have reached James.'))return
   unresolved=null
   if(fromHelp){help();$('problem').focus()}else sheet.close()
  }
@@ -66,7 +66,7 @@ export function openReport({modal,help,toast,fromHelp}){
   if(!box.isConnected)return
   if(state==='delivered'){
    sheet.close()
-   toast('Report sent to the site operator. Thank you!')
+   toast('Report sent to James. Thank you!')
    return
   }
   send.disabled=false

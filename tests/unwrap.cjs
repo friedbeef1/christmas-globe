@@ -1,7 +1,8 @@
+const unwrapSteps=require('./unwrap-steps.cjs')
 // Touch the real wrapping without sending a request to a live tree.
 const {chromium}=require('playwright-core'),fs=require('node:fs'),assert=require('node:assert/strict')
 const html=fs.readFileSync(process.env.PREVIEW_HTML||'public/index.html')
-const hints=['Pull the bow →','← Slide the ribbon','Lift the lid ↑']
+const hints=['← Undo the bow','Pull the ribbon →','Flip the lid ↑']
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--enable-gpu',...(process.platform==='darwin'?['--use-angle=metal']:[])]})
  const errors=[]
@@ -18,7 +19,7 @@ const hints=['Pull the bow →','← Slide the ribbon','Lift the lid ↑']
   await p.evaluate(()=>document.fonts.ready)
   const touch=await p.context().newCDPSession(p)
   async function check(i){
-   const label=i===0&&width===360?'Unfold to unwrap':hints[i]
+   const label=hints[i]
    assert.equal(await button.innerText(),label)
    assert(await button.evaluate(el=>{
     const r=el.getBoundingClientRect(),s=getComputedStyle(el),paper=el.closest('.labelPaper')
@@ -46,18 +47,28 @@ const hints=['Pull the bow →','← Slide the ribbon','Lift the lid ↑']
   }
   await check(0)
   if(width===686){
-   await pull(18,0);assert.equal(await button.innerText(),hints[0])
-   await pull(114,0,'reverse',true);assert.equal(await button.innerText(),hints[0])
-   await pull(114,0,true);assert.equal(await button.innerText(),hints[0])
+   await pull(-18,0);assert.equal(await button.innerText(),hints[0])
+   await pull(-114,0,'reverse',true);assert.equal(await button.innerText(),hints[0])
+   await pull(-114,0,true);assert.equal(await button.innerText(),hints[0])
   }
-  await pull(110,0,false,width===686||desktop)
+  await pull(-110,0,false,width===686||desktop)
   await check(1)
-  await pull(-110,0,false,width===390)
+  await pull(110,0,false,width===390)
   await check(2)
   await pull(0,-110,false,width===320)
   await p.waitForSelector('#wrap',{state:'hidden'});await p.waitForSelector('#album')
   if(desktop){
-   await p.reload();await button.press('Enter');await p.waitForSelector('#wrap',{state:'hidden'})
+   await p.click('#help');await p.click('#replay')
+   // A real mouse click on the tag used to open the whole box at once.
+   for(let step=0;step<3;step++){
+    await p.waitForSelector('#unseal[data-step="'+step+'"]')
+    assert.equal(await button.innerText(),hints[step])
+    assert.deepEqual(await p.evaluate(()=>['.knot','.across','.length'].map(sel=>Number(getComputedStyle(document.querySelector('#wrap '+sel)).opacity)>0)),[step===0,step<2,step<2])
+    assert.equal(await p.locator('#wrap').evaluate(el=>Number(el.style.getPropertyValue('--lift'))),0)
+    await button.click()
+   }
+   await p.waitForSelector('#wrap',{state:'hidden'});await p.waitForSelector('#album')
+   await p.reload();await unwrapSteps(p,true);await p.waitForSelector('#wrap',{state:'hidden'})
   }
   await p.close()
   console.log('PASS unwrapping',width,height)

@@ -32,6 +32,7 @@ function christmas(zone,now){
 export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
  sql.exec(`CREATE TABLE IF NOT EXISTS gifts(owner TEXT PRIMARY KEY,invite TEXT UNIQUE,gift TEXT UNIQUE,uid TEXT,name TEXT,opens INTEGER,zone TEXT,sender TEXT NOT NULL DEFAULT '');
  CREATE TABLE IF NOT EXISTS tree_links(owner TEXT NOT NULL REFERENCES gifts(owner) ON DELETE CASCADE,role TEXT NOT NULL,lookup TEXT PRIMARY KEY,box TEXT NOT NULL,UNIQUE(owner,role));
+ CREATE TABLE IF NOT EXISTS group_trees(owner TEXT PRIMARY KEY REFERENCES gifts(owner) ON DELETE CASCADE, mode TEXT NOT NULL, gathering TEXT NOT NULL DEFAULT 'open');
  CREATE TABLE IF NOT EXISTS moderated_gifts(owner TEXT PRIMARY KEY REFERENCES gifts(owner) ON DELETE CASCADE);
  CREATE TABLE IF NOT EXISTS gift_crypto(owner TEXT PRIMARY KEY REFERENCES gifts(owner) ON DELETE CASCADE,pub TEXT NOT NULL,proof TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS notes(id TEXT PRIMARY KEY,owner TEXT REFERENCES gifts(owner) ON DELETE CASCADE,author TEXT,kind TEXT,body TEXT,photo TEXT);
@@ -57,6 +58,7 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
   all:(...a)=>sql.exec(query,...a).toArray(),
   run:(...a)=>sql.exec(query,...a)
  })
+ const community=owner=>stmt('SELECT mode,gathering FROM group_trees WHERE owner=?').get(owner)
  const allowsReview=owner=>!!stmt('SELECT 1 FROM moderated_gifts WHERE owner=?').get(owner)
  const sharing=owner=>stmt('SELECT proof FROM sharing_keys WHERE owner=?').get(owner)?.proof
  const protection=owner=>stmt('SELECT pub,proof FROM gift_crypto WHERE owner=?').get(owner)
@@ -87,10 +89,12 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
  const name=clean(b.name,36),sender=clean(b.sender,36)
  if(b.group!==undefined&&(typeof b.group!=='string'||b.group.length>24||/[\r\n]/.test(b.group)))fail(400,'Use up to 24 characters for the group name.')
  const group=b.group?.trim()||''
- const roles=['owner','join','gift']
+ const mode=b.community
+ if(mode!==undefined&&(!['now','christmas'].includes(mode)||immediate||!group||name!==group||!encrypted||!b.links||!b.shareProof||b.moderated!==true))fail(400,'Check the group name and opening time.')
+ const roles=mode?['owner','join']:['owner','join','gift']
  const compact=b.links!==undefined
  if(compact){
-  if(!encrypted||!b.shareProof||!b.request||!b.links||typeof b.links!=='object'||Object.keys(b.links).length!==3)missing()
+  if(!encrypted||!b.shareProof||!b.request||!b.links||typeof b.links!=='object'||Object.keys(b.links).length!==roles.length)missing()
   const seen=new Set()
   for(const role of roles){
    const {lookup,box}=b.links[role]||{}
@@ -105,14 +109,15 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
   owner=crypto.createHash('sha256').update('globe-create:'+b.request).digest('hex').slice(0,48)
   const prior=stmt('SELECT * FROM gifts WHERE owner=?').get(owner)
   if(prior){
-   if(sharing(owner)!==b.shareProof||allowsReview(owner)!==(b.moderated===true)||protection(owner)?.pub!==b.pub||protection(owner)?.proof!==b.proof||prior.name!==name||prior.sender!==sender||prior.zone!==zone||prior.opens!==when||prior.group_name!==group)fail(409,'Please start a new tree.')
+   if(community(owner)?.mode!==mode||sharing(owner)!==b.shareProof||allowsReview(owner)!==(b.moderated===true)||protection(owner)?.pub!==b.pub||protection(owner)?.proof!==b.proof||prior.name!==name||prior.sender!==sender||prior.zone!==zone||prior.opens!==when||prior.group_name!==group)fail(409,'Please start a new tree.')
    const saved=stmt('SELECT role,lookup FROM tree_links WHERE owner=?').all(owner)
-   if(saved.length!==(compact?3:0)||saved.some(r=>b.links[r.role].lookup!==r.lookup))fail(409,'Please start a new tree.')
+   if(saved.length!==(compact?roles.length:0)||saved.some(r=>b.links[r.role].lookup!==r.lookup))fail(409,'Please start a new tree.')
    if(compact)return {compact:true}
    return {owner,join:prior.invite,gift:prior.gift}
   }
  }
  stmt('INSERT INTO gifts(owner,invite,gift,uid,name,opens,zone,sender,group_name) VALUES(?,?,?,?,?,?,?,?,?)').run(owner,join,gift,key(),name,when,zone,sender,group)
+ if(mode)stmt('INSERT INTO group_trees(owner,mode) VALUES(?,?)').run(owner,mode)
  if(encrypted)stmt('INSERT INTO gift_crypto(owner,pub,proof) VALUES(?,?,?)').run(owner,b.pub,b.proof)
  if(encrypted&&b.moderated===true)stmt('INSERT INTO moderated_gifts(owner) VALUES(?)').run(owner)
  if(encrypted&&b.shareProof)stmt('INSERT INTO sharing_keys(owner,proof) VALUES(?,?)').run(owner,b.shareProof)
@@ -132,6 +137,17 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
   stmt('SELECT * FROM gifts WHERE owner=? OR invite=? OR gift=?').get(b.key,b.key,b.key)
  if(!g)missing()
  let role=edit?'edit':recipient?'recipient':b.key===g.owner?'owner':b.key===g.invite?'join':'gift'
+ const groupTree=community(g.owner)
+ const sealed=groupTree?.mode==='christmas'&&now<g.opens
+ if(groupTree){
+  if(role==='gift'||role==='recipient'||op==='claim'||op==='thanks')missing()
+  if(op==='gather'){
+   if(role!=='owner'||!['open','paused','closed'].includes(b.state))missing()
+   if(groupTree.gathering==='closed')fail(409,'Signing has closed.')
+   stmt('UPDATE group_trees SET gathering=? WHERE owner=?').run(b.state,g.owner)
+   return {ok:true}
+  }
+ }
  const immediate=allowImmediate&&g.opens===0
  const claimed=()=>!!stmt('SELECT 1 FROM recipients WHERE owner=?').get(g.owner)
  const gated=!!stmt('SELECT 1 FROM approval_mode WHERE owner=?').get(g.owner)
@@ -162,6 +178,7 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
  const lock=protection(g.owner)
  const shareProof=lock?sharing(g.owner):undefined
  const info={...(shareProof?{shareProof}:{}),...lock,role,now,when:g.opens,zone:g.zone,name:g.name,sender:g.sender,group:g.group_name}
+ if(groupTree)Object.assign(info,{community:groupTree.mode,gathering:groupTree.gathering,sealed})
  const moderated=!!lock&&allowsReview(g.owner)
  if(op==='requireApproval'){
   if(!moderated||role!=='owner'||claimed())missing()
@@ -212,9 +229,15 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
   if(!['owner','join','edit'].includes(role))missing()
   const list=op==='sharedList', after=list?(b.after??0):0
   if(!Number.isSafeInteger(after)||after<0)missing()
+  // Withhold both the content and its decryption envelope until the group opens.
+  const groupInfo=groupTree?{communityId:digest(g.uid),gathering:groupTree.gathering}:{}
+  if(sealed){
+   if(list)return {shared:[],next:null,sealed:true}
+   return {...groupInfo,sealed:true,ornaments:stmt('SELECT d.ornament FROM notes n JOIN decorations d ON d.note=n.id WHERE n.owner=?'+eligible+' ORDER BY n.rowid LIMIT 16').all(g.owner).map(r=>r.ornament)}
+  }
   const rows=stmt('SELECT n.rowid AS slot,n.id AS editId,d.ornament,s.box,CASE WHEN s.box IS NOT NULL THEN n.author END AS author,CASE WHEN s.box IS NOT NULL THEN n.kind END AS kind,CASE WHEN s.box IS NOT NULL THEN n.body END AS body FROM notes n LEFT JOIN decorations d ON d.note=n.id LEFT JOIN shared_notes s ON s.note=n.id WHERE n.owner=? AND n.rowid>?'+eligible+(list?' AND s.box IS NOT NULL':'')+' ORDER BY n.rowid LIMIT '+(list?51:16)).all(g.owner,after)
   const shared=rows.slice(0,50).map(r=>r.box?{from:r.author,type:r.kind,ornament:r.ornament,box:r.box,body:r.body.split('.').at(-1)}:null)
-  const result=list?{next:rows.length>50?rows[49].slot:null}:{ornaments:rows.map(r=>r.ornament)}
+  const result=list?{next:rows.length>50?rows[49].slot:null}:{...groupInfo,ornaments:rows.map(r=>r.ornament)}
   if(!list&&lock&&role==='edit'){
    const mine=rows.findIndex(row=>row.editId===b.key)
    if(mine>=0)result.myIndex=mine
@@ -265,7 +288,7 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
   const shared=stmt('SELECT body FROM thanks WHERE owner=?').get(g.owner)
   if(shared)info.thankYou=shared.body
  }
- if(role==='owner')return {...info,join:g.invite,gift:g.gift}
+ if(role==='owner')return {...info,join:g.invite,...(groupTree?{}:{gift:g.gift})}
  if(role==='recipient'&&now>=g.opens){
   const identify=({id,...note})=>({...note,ref:crypto.createHash('sha256').update(g.uid+id).digest('hex')})
   if(b.slot!==undefined){
@@ -291,7 +314,10 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
  if(op==='destroy'&&role==='owner'){stmt('DELETE FROM gifts WHERE owner=?').run(b.key);return {ok:true}}
  if(op==='withdraw'&&role==='edit'){stmt('DELETE FROM notes WHERE id=?').run(b.key);return {ok:true}}
  if((op==='add'&&role==='join')||(op==='update'&&role==='edit')){
- if(immediate?claimed():now>=g.opens)fail(409,'This tree has reached its opening time. New notes and edits are closed.')
+ if(groupTree){
+  if(groupTree.gathering!=='open')fail(409,'Signing is paused or closed. Keep your draft and check with the organiser.')
+  if(!b.shareBox)fail(400,'Group wishes must be shared with the tree.')
+ }else if(immediate?claimed():now>=g.opens)fail(409,'This tree has reached its opening time. New notes and edits are closed.')
  const id=op==='add'?b.id:b.key
  if(typeof id!=='string'||!/^[a-f0-9]{48}$/.test(id))fail(400,'Invalid note ID.')
  if(b.photo!=null)fail(400,'Photo uploads have ended. Reload to choose an ornament instead.')

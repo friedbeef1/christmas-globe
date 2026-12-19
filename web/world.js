@@ -1,6 +1,6 @@
 import {engrave,design} from './baubles.js'
 import * as T from 'three'
-import {flurry} from './snow.cjs'
+import {flurry,snowfall} from './snow.cjs'
 export function seed(s){return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 const tau=Math.PI*2,sin=Math.sin,cos=Math.cos, V=T.Vector3
 export function build(stage,items,year,group){
@@ -138,18 +138,18 @@ instances(bulbGeo,basic(0xfff7bc),bulbs)
 function points(parent,data,vertex,fragment,extra={}){
 let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data.flatMap(a=>a.slice(0,3)),3));g.setAttribute('id',new T.Float32BufferAttribute(data.map((a,i)=>i*13.417),1))
 const mat=new T.ShaderMaterial({vertexShader:'attribute float id; uniform float t,sz,finish; varying float v;'+vertex,fragmentShader:'varying float v;'+fragment,uniforms:{t:{value:0},sz:{value:1},finish:{value:0}},transparent:true,depthWrite:false,...extra})
-let obj=new T.Points(g,mat);parent.add(obj);obj.frustumCulled=false;return mat.uniforms}
+let obj=new T.Points(g,mat);parent.add(obj);obj.frustumCulled=false;return {uniforms:mat.uniforms,position:g.attributes.position}}
 const storm=flurry(seed(20261225))
 const loose=new T.BufferGeometry()
 const positions=new T.BufferAttribute(storm.xyz,3).setUsage(T.DynamicDrawUsage)
 loose.setAttribute('position',positions)
 loose.setAttribute('grain',new T.Float32BufferAttribute(Array.from({length:positions.count},(_,i)=>(i*.61803399)%1),1))
-const snowMat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{sz:{value:1}},vertexShader:`
-attribute float grain; uniform float sz; varying float brightness;
+const snowMat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{sz:{value:1},slide:{value:0}},vertexShader:`
+attribute float grain; uniform float sz,slide; varying float brightness;
 void main(){
  vec4 p=modelViewMatrix*vec4(position,1.);
  gl_Position=projectionMatrix*p;
- brightness=smoothstep(-1.735,-1.58,position.y)*(.49+.49*grain);
+ brightness=max(slide*step(.73,grain),smoothstep(-1.735,-1.58,position.y))*(.49+.49*grain);
  gl_PointSize=max(2.0,sz*(.0022+.006*grain*grain)*11.5/(-p.z));
 }`,fragmentShader:`
 varying float brightness;
@@ -161,17 +161,17 @@ const snowCloud=new T.Points(loose,snowMat)
 snowCloud.frustumCulled=false; snowCloud.visible=false; snowCloud.renderOrder=2; root.add(snowCloud)
 function stir(...args){storm.kick(...args);snowCloud.visible=true}
 function calm(){storm.settle();snowCloud.visible=false}
-const gleam=points(tree,bulbs.concat([[0,2.092,0]]),`
+const {uniforms:gleam}=points(tree,bulbs.concat([[0,2.092,0]]),`
 void main(){vec4 p=modelViewMatrix*vec4(position,1.);p.z+=.05;gl_Position=projectionMatrix*p;
 float wave=exp(-pow(abs((position.y+1.55)-finish)*2.2,2.))*step(0.01,finish);
 v=(.74+.22*sin(id+t*1.8))*(position.y>1.85?1.:.78)+wave*.95+step(4.,finish)*.19;
 gl_PointSize=(position.y>1.85?.31:.087)*sz*v*11./(-p.z);}`,`
 void main(){vec2 p=gl_PointCoord-.5;float d=length(p);gl_FragColor=vec4(1.,.54,.12,(exp(-d*8.)+exp(-d*27.))*v);}`,{blending:T.AdditiveBlending})
 let flakes=[]
-for(let i=0;i<1250;i++){let r=rnd()**.5*2.53,a=rnd()*tau;flakes.push([sin(a)*r,rnd()*5,cos(a)*r])}
-const snowing=points(root,flakes,`
-uniform vec2 drift; void main(){vec3 p=position; p.y=mod(p.y-t*(.22+fract(id)*.34),4.7)-1.98;p.x+=.13*sin(id+t*.67);p.xz+=drift*(.55-p.y)*.47;
-v=step(length(p),2.59)*(.53+.44*fract(id*21.));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_PointSize=max(2.,sz*(.0027+.0057*fract(id*9.)));}`,`
+for(let i=0;i<1250;i++){let r=rnd()**.5*2.53,a=rnd()*tau;flakes.push([sin(a)*r,rnd()*4.45-1.91,cos(a)*r])}
+const {uniforms:snowing,position:floating}=points(root,flakes,`
+void main(){vec3 p=position;p.x+=.065*sin(id+t*.67);
+v=(1.-smoothstep(2.38,2.59,length(p)))*smoothstep(-1.92,-1.77,p.y)*(.53+.44*fract(id*21.));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_PointSize=max(2.,sz*(.0027+.0057*fract(id*9.)));}`,`
 void main(){gl_FragColor=vec4(.95,.99,1.,(1.-smoothstep(.14,.5,length(gl_PointCoord-.5)))*v);}`)
 // Glass baubles with hand-painted metallic motifs and view-dependent reflections.
 const ornamentGeo=new T.SphereGeometry(1,40,32)
@@ -337,16 +337,25 @@ ornaments.forEach((item,i)=>{
   glow.position.set(.10*sin(items[i].a),0,.10*cos(items[i].a))
  }
 })
-snowing.drift={value:new T.Vector2()}
+floating.setUsage(T.DynamicDrawUsage)
+const fall=snowfall(floating.array,seed(1225))
+let pullX=0,pullZ=0,pullDown=1
 let width=600,spot=new V(),target=new V(),last=new V()
 function resize(){width=stage.clientWidth;let px=Math.min(1550,Math.round(width*Math.min(2.2,devicePixelRatio*1.28)));renderer.setSize(px,px,false);gleam.sz.value=snowing.sz.value=snowMat.uniforms.sz.value=px}
 resize()
-function frame(time,angle,tx,ty,zoom,sel,read,finish,hover,dt,pitch=0,scale=1,offsetX=0,offsetY=0,tilt=false){
-const gx=tilt?tx*.59:0,gz=-sin(pitch)*.92+(tilt?ty*.46:0)
-snowing.drift.value.set(gx,gz)
-if(snowCloud.visible){
- if(storm.step(dt,gx,gz))positions.needsUpdate=true
- else snowCloud.visible=false
+function frame(time,angle,tx,ty,zoom,sel,read,finish,hover,dt,pitch=0,scale=1,offsetX=0,offsetY=0,gravity=null){
+const [gx,down,gz]=gravity||[0,1,0]
+const k=1-Math.exp(-dt*6)
+pullX+=(gx-pullX)*k
+pullDown+=(down*cos(pitch)-gz*sin(pitch)-pullDown)*k
+pullZ+=(gz*cos(pitch)+down*sin(pitch)-pullZ)*k
+if(dt>0){
+ const vertical=Math.max(.35,pullDown)
+ fall(dt,pullX,vertical,pullZ)
+ floating.needsUpdate=true
+ snowMat.uniforms.slide.value=Math.min(.76,Math.max(0,Math.hypot(pullX,pullZ)-.09)*3)
+ snowCloud.visible=storm.step(dt,pullX,pullZ,vertical)
+ if(snowCloud.visible)positions.needsUpdate=true
 }
 base.rotation.y=tree.rotation.y=angle;star.rotation.y=-angle+.32*sin(angle)
 let chosen=ornaments[sel]

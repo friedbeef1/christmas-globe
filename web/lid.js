@@ -39,12 +39,12 @@ function satin(){
  <path d="M-20 18Q-164 63-209-11" fill="none" stroke="#ffe5a5" stroke-width="3"/></g>
  </defs>
  <use href="#streamer" transform="rotate(5)"/><use href="#streamer" transform="scale(-1 .89) rotate(-7)"/>
- <use href="#loopBow" transform="rotate(-5)"/><use href="#loopBow" transform="scale(-1 1) rotate(4)"/>
+ <g class="bowLoops"><use href="#loopBow" transform="rotate(-5)"/><use href="#loopBow" transform="scale(-1 1) rotate(4)"/></g>
  <g transform="rotate(-7)"><path d="M-38-33Q0-47 36-31Q45 1 33 39Q-4 31-35 37Q-48-6-38-33Z" fill="url(#clasp)" stroke="#ffdf89" stroke-width="2"/>
  <path d="M-32-30Q-39-8-30 33M31-27Q36-7 29 33" fill="none" stroke="#fff3ae" stroke-width="2"/>
  <path d="M-25-31Q-5-25 28-27Q-4-38-25-31" fill="#fff6c3"/></g></svg>`
 }
-export const unwrapHints=['Pull the bow →','← Slide the ribbon','Lift the lid ↑']
+export const unwrapHints=['← Undo the bow','Pull the ribbon →','Flip the lid ↑']
 export function mountLid(host,name,locked='',group=''){
  const landing=host.classList.contains('landing')
  const claiming=host.classList.contains('claimTag')
@@ -59,7 +59,7 @@ export function mountLid(host,name,locked='',group=''){
  <div class="eyelet"></div><div class="dedication">For</div>
  <div class="ink"><h1 id="who" dir="auto"></h1></div>
  <div class="flourish" aria-hidden="true">✦</div>
- ${locked||'<button id="unseal" aria-live="polite" aria-atomic="true" aria-description="Drag as shown or tap to open your Christmas wishes">'+unwrapHints[0]+'</button>'}
+ ${locked||'<button id="unseal" aria-live="polite" aria-atomic="true" aria-description="Drag as shown or tap for the next step">'+unwrapHints[0]+'</button>'}
  </div></div></div></div>`
  $('who').textContent=name
  if(group){

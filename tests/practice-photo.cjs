@@ -1,3 +1,4 @@
+const unwrapSteps=require('./unwrap-steps.cjs')
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
 const base='http://127.0.0.1:7897'
 const executablePath=process.env.CHROME_BIN
@@ -45,7 +46,7 @@ const executablePath=process.env.CHROME_BIN
   await p.fill('#text','Coffee & <cake>');await tap('#review');await tap('#submitNote');await show(edit)
   assert((await p.innerText('[data-edit="1"]')).includes('Coffee & <cake>'))
   assert.equal(await p.locator(photo).first().getAttribute('src'),src)
-  await tap('#openPractice');await tap('#unseal');await tap('#album');await tap('[data-index="0"]');await show('#back')
+  await tap('#openPractice');await unwrapSteps(p);await tap('#album');await tap('[data-index="0"]');await show('#back')
   assert.equal(await p.innerText('.letter'),notes[0]);assert.equal(await p.getAttribute('#content .bauble','src'),src)
   await tap('#back');await tap('#help');await tap('#practiceReturn');await show(edit)
   // Emulate a practice gift saved by the previous website.

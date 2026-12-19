@@ -1,6 +1,7 @@
 'use strict'
+const unwrapSteps=require('./unwrap-steps.cjs')
 const {chromium}=require('playwright-core'),fs=require('fs'), assert=require('assert/strict')
-const local='http://127.0.0.1:7897'
+const local='http://127.0.0.1:7897',remote=local
 const origin=local
 const executablePath=process.env.CHROME_BIN
 const safe=e=>String(e.message).replace(/s[A-Za-z0-9_-]{32}|[a-f0-9]{32,}/g,'(private)').slice(0,450)
@@ -10,12 +11,13 @@ const safe=e=>String(e.message).replace(/s[A-Za-z0-9_-]{32}|[a-f0-9]{32,}/g,'(pr
  let owner,organiser,second,errors=[]
  async function phone(){
   const p=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:390,height:844},reducedMotion:'reduce'})
+  if(origin===remote)await p.addInitScript(()=>Object.defineProperty(navigator,'globalPrivacyControl',{value:true}))
   p.setDefaultTimeout(14000);p.on('pageerror',e=>errors.push(safe(e)))
   await p.addInitScript(()=>{window.open=(url)=>{window.intent=url};Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}})})
   return p
  }
  const shot=async(p,id)=>{
-  if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+id+'-'+'local'+'.png'})
+  if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+id+'-'+('local')+'.png'})
  }
  async function tree(p,ornaments,action='#viewTree'){
   const waiting=p.waitForResponse(r=>r.url()===origin+'/api/tree')
@@ -28,7 +30,7 @@ const safe=e=>String(e.message).replace(/s[A-Za-z0-9_-]{32}|[a-f0-9]{32,}/g,'(pr
    assert.equal(await p.innerText(action),'See what Sample Alex will see')
    await p.waitForSelector('#unseal')
    assert.equal(await p.innerText('#who'),'Sample Alex')
-   await p.tap('#unseal')
+   await unwrapSteps(p)
    await p.waitForSelector('#wrap',{state:'hidden'})
   }
   await p.waitForSelector('#stage canvas')
@@ -46,25 +48,25 @@ const safe=e=>String(e.message).replace(/s[A-Za-z0-9_-]{32}|[a-f0-9]{32,}/g,'(pr
   assert.equal(resp.status,400)
   const sample=await phone()
   await enter(sample,origin+'/#demo','#unseal')
-  await sample.tap('#unseal');await sample.waitForSelector('#next');assert.match(await sample.innerText('#hint'),/glowing ornament/)
-  if(process.env.SHOTS)await sample.screenshot({path:process.env.SHOTS+'/four-'+'local'+'.png'})
+  await unwrapSteps(sample);await sample.waitForSelector('#next');assert.match(await sample.innerText('#hint'),/glowing ornament/)
+  if(process.env.SHOTS)await sample.screenshot({path:process.env.SHOTS+'/four-'+('local')+'.png'})
   await sample.tap('#next');await sample.tap('#album');await sample.waitForSelector('.row')
   assert.equal(await sample.locator('.row').count(),6)
   await sample.close()
   console.log('PASS six wishes and turn hint')
   organiser=await phone()
-  await enter(organiser,origin+'/','#newGift')
+  await enter(organiser,origin+'/','#startTree')
   assert.equal(organiser.url(),origin+'/')
-  if(process.env.SHOTS)await organiser.screenshot({path:process.env.SHOTS+'/'+'local'+'.png'})
-  await organiser.tap('#sample');await organiser.tap('#unseal');await organiser.waitForSelector('#album')
+  if(process.env.SHOTS)await organiser.screenshot({path:process.env.SHOTS+'/'+('local')+'.png'})
+  await organiser.tap('#sample');await unwrapSteps(organiser);await organiser.waitForSelector('#album')
   await organiser.tap('#album');await organiser.tap('.row >> nth=0');await organiser.waitForSelector('#back');await organiser.tap('#backList');await organiser.tap('#return')
-  await organiser.tap('#help');assert.equal(await organiser.innerText('#heading'),'Christmas Globe · Web · Source · 181226 v18');assert.equal(await organiser.locator('#content button').first().innerText(),'Report a problem')
+  await organiser.tap('#help');assert.equal(await organiser.innerText('#heading'),'Christmas Globe · Web · Source · 191226 v1');assert.equal(await organiser.locator('#content button').first().innerText(),'Report a problem')
   assert(await organiser.isDisabled('#usageCounts'))
   assert(!await organiser.isChecked('#usageCounts'))
   assert(await organiser.locator('#problem').evaluate(b=>b.getBoundingClientRect().bottom<=b.closest('dialog').getBoundingClientRect().bottom))
   await organiser.tap('#problem');await organiser.fill('#details','Example');await organiser.tap('#cancel');await organiser.tap('.close')
-  await organiser.tap('a.brand');await organiser.tap('#newGift');await organiser.fill('#name','Sample Alex');await organiser.fill('#sender','Sample June')
-  await organiser.selectOption('#zone','Asia/Kuala_Lumpur');await organiser.tap('#make');await organiser.waitForSelector('#copyOwner')
+  await organiser.tap('a.brand');await organiser.tap('#startTree');await organiser.fill('#name','Sample Alex');await organiser.fill('#sender','Sample June')
+  await organiser.selectOption('#zone','Asia/Kuala_Lumpur');await organiser.tap('#inviteFirst');await organiser.waitForSelector('#copyOwner')
   owner=organiser.url()
   cleanup.set(owner,await organiser.evaluate(()=>WishLock.parts(location.hash.slice(1))[0]))
   await organiser.tap('#skipOwner')
@@ -86,7 +88,9 @@ const safe=e=>String(e.message).replace(/s[A-Za-z0-9_-]{32}|[a-f0-9]{32,}/g,'(pr
   console.log('PASS public entry, mobile sample, report cancellation, organiser and distinct messages')
   const writer=await phone()
   await enter(writer,join,'#author');await writer.fill('#author','Fixture')
+  await writer.tap('#portal .wishPrivacyNotes summary')
   assert.match(await writer.innerText('#audience'),/read or remove/)
+  await writer.tap('#portal .wishPrivacyNotes summary')
   assert.equal(await writer.inputValue('#visibility'),'private')
   assert.match(await writer.innerText('#privateIntro'),/sender .tree organiser. and the recipient/)
   assert.match(await writer.innerText('.privacyLine'),/encrypts.*app creator can’t read it from the database alone/)
@@ -122,7 +126,7 @@ const safe=e=>String(e.message).replace(/s[A-Za-z0-9_-]{32}|[a-f0-9]{32,}/g,'(pr
   await writer.tap('#cancelShare');await writer.tap('#newTree');await writer.waitForSelector('#sender')
   assert.equal(await writer.inputValue('#name'),'')
   await writer.fill('#name','Next recipient');await writer.fill('#sender','Second host')
-  await writer.selectOption('#zone','Asia/Kuala_Lumpur');await writer.tap('#make');await writer.waitForSelector('#copyOwner')
+  await writer.selectOption('#zone','Asia/Kuala_Lumpur');await writer.tap('#inviteFirst');await writer.waitForSelector('#copyOwner')
   second=writer.url()
   cleanup.set(second,await writer.evaluate(()=>WishLock.parts(location.hash.slice(1))[0]))
   assert(second!==owner)
@@ -136,11 +140,13 @@ const safe=e=>String(e.message).replace(/s[A-Za-z0-9_-]{32}|[a-f0-9]{32,}/g,'(pr
   assert(!await another.isVisible('#privateIntro'))
   await shot(another,'audience')
   await another.tap('#review')
+  assert(!await another.isVisible('#sheet .wishPrivacyNotes ul'))
+  await another.tap('#sheet .wishPrivacyNotes summary')
   assert.match(await another.innerText('#sheet'),/Anyone with the invitation/)
   await another.tap('#submitNote');await another.waitForSelector('#editWish')
   const friend=await phone()
   await enter(friend,forward,'#author')
-  await friend.tap('#viewTree');await friend.tap('#unseal');await friend.waitForSelector('#wrap',{state:'hidden'})
+  await friend.tap('#viewTree');await unwrapSteps(friend);await friend.waitForSelector('#wrap',{state:'hidden'})
   await friend.waitForSelector('#stage .hit[aria-label^=Shared]:visible')
   await shot(friend,'shared')
   await friend.tap('#shareApp');await friend.tap('#copyMessage')

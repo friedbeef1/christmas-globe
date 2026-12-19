@@ -1,3 +1,4 @@
+import {groupPage,groupPrivacy} from './community.js'
 import {count as recordAction,sharing,setSharing,blocked,publicSite,storageAvailable,unsavedOptOut} from './counts.mjs'
 import {claimGift,copyRecovery} from './recipient.js'
 import {sharedThanks} from './thanks.js'
@@ -10,7 +11,7 @@ import {mountLid} from './lid.js'
 import {measure,identify} from './cover.cjs'
 import {openSheet,openWhatsApp,friendInvitation,local,base,form,groupLine,action,btn,primary,copy,share,esc,date,yearOf,wishesClosed,read,remember} from './cards.js'
 import {create} from './setup.js'
-import {manage,deliveryActions,bindOwnerReminder} from './organiser.js'
+import {manage,collectionActions,deliveryActions,bindOwnerReminder} from './organiser.js'
 import {offerReminder,reminderButton,recoverReminder} from './reminders.js'
 export {esc} from './cards.js'
 const $=id=>document.getElementById(id)
@@ -86,16 +87,15 @@ function landing(start){
  const el=$('portal')
  el.hidden=false
  el.className='sealed landing'
- const restore=mountLid(el,'Christmas wishes',`<p>Hang a wish on a Christmas tree for someone you love.</p>
-  ${primary('startTree','Send a tree')+btn('newGift','Create a group tree')}
+ const restore=mountLid(el,'Christmas wishes',`<p>Make a tree for someone special or your whole group.</p>
+  ${primary('startTree','Send a tree')}
   <div class="tagLinks">${btn('sample','Try a sample')}</div>`)
  el.querySelector('.dedication').textContent='Christmas Globe'
  const footer=document.createElement('div');footer.setAttribute('role','contentinfo')
  footer.className='creatorCredit'
  footer.textContent=creatorCredit
  el.append(footer)
- $('startTree').onclick=()=>go('personal')
- $('newGift').onclick=()=>go('create')
+ $('startTree').onclick=()=>go('create')
  // Keep the audio context unlocked by this tap, including on mobile.
  action('sample',async()=>{
   const first=await identify(measure())
@@ -180,9 +180,16 @@ function practicePanel(v){
   }
  })
 }
+// Only the tree label or recipient belongs in the browser's history.
+export function titleForTree(v){
+ const group=v?.group?.trim()||(v?.community?v.name?.trim():'')
+ const name=v?.name?.trim()
+ document.title=group?group+' · Christmas Globe':name?name+'’s Christmas Globe':'Christmas Globe'
+}
 function practiceRoute(k,start){
  const v=practiceData()
  if(!v)return create(context)
+ titleForTree(v)
  if(k==='practice-open'&&v.notes.length){
   remember('played',v.uid)
   return identify(measure()).then(first=>start({...checkGift(v),practice:true},first))
@@ -274,13 +281,13 @@ function receipt(v,edit,note,changed=false,join=null,owner=null){
  const personal=owner&&v.personal
  const otherEdits=savedEdits(join).filter(k=>k!==edit)
  const waiting=v.approvalRequired&&!v.approved
- const invite=!personal&&join&&!closed?friendInvitation(v,join):null
+ const invite=!owner&&join&&!closed?friendInvitation(v,join):null
  form(waiting?(v.reviewClosed?'Wish not included':'Wish saved for review'):changed?'Changes saved':'Your wish is on '+v.name+'’s tree',`
   ${groupLine(v)}${sharedThanks(v)}${bauble(note.ornament)}${note.photo?`<img class="savedPhoto" alt="Photo saved with your wish" src="${esc(note.photo)}"><p>Your photo is saved with your wish.</p>`:''}
   ${v.approvalRequired?'<small>'+(v.approved?'Approved for the tree.':v.reviewClosed?'Review has ended. Your wish was not included.':closed?'The organiser can still approve your wish until the tree is claimed.':'While review is on, only approved wishes will reach '+esc(v.name)+'. Edits need fresh approval.')+'</small>':''}
   ${v.canShare&&!waiting?'<small>'+(note.shared?'Everyone with the invitation':'Private wish')+'</small>':''}
   <p class="excerpt">${esc(note.text)}</p>
-  ${personal?deliveryActions(v)+'<small>Send the private tree link only to '+esc(v.name)+'.</small>':''}
+  ${personal?deliveryActions(v)+'<small>Send the private tree link only to '+esc(v.name)+'.</small>':owner&&!closed?collectionActions():''}
   ${invite?`<div class="inviteAgain">
    ${primary('inviteFriends',local?'Preview invitation':'Invite friends on WhatsApp',local?'arrow':'chat')}
    <small>Friends can add a wish to this tree. ${note.shared?(waiting?'Friends can read this once approved or if review is turned off.':'Anyone with the invitation can read this wish.'):'Your wish stays private from other contributors.'}</small>
@@ -289,11 +296,11 @@ function receipt(v,edit,note,changed=false,join=null,owner=null){
   </div>`:''}
   ${personal?'<small>Keep your organiser link private. Anyone with it can manage this tree.</small>':`<small>${closed||v.immediate?'':'Reopen your invitation on Christmas Day to see if '+esc(v.name)+' left a thank-you. '}Keep your edit link private. Anyone with it can ${closed?'withdraw':'edit or withdraw'} your wish.</small>`}
   <div id="editStatus" role="status"></div>
-  ${personal?btn('copyOwner','Copy my private organiser link','secondary','copy'):btn('copyEdit','Copy private edit link',owner&&!invite?'primary':'secondary','copy')}
+  ${personal?btn('copyOwner','Copy my private organiser link','secondary','copy'):btn('copyEdit','Copy private edit link',owner&&closed?'primary':'secondary','copy')}
   <div class="wishActions">${treeLink}${btn('editWish',closed?'Review my wish':'Edit wish')}
   ${!personal&&join&&!closed?btn('anotherWish','Write another'):''}</div>
   ${otherEdits.length?'<details id="earlier"><summary>Other wishes in this tab</summary>'+otherEdits.map((_,i)=>btn('saved'+i,'Open earlier wish '+(otherEdits.length-i))).join('')+'</details>':''}
-  ${owner?btn('returnOwner',personal?(closed?'Manage tree':'Manage tree or invite friends'):'Back to '+v.name+'’s tree'):passAlong()}`,changed?'For '+v.name:'Wish saved',note.photo||note.ornament?'':'letter','receipt')
+  ${owner?btn('returnOwner',personal?'Manage tree':'Back to '+v.name+'’s tree'):passAlong()}`,changed?'For '+v.name:'Wish saved',note.photo||note.ornament?'':'letter','receipt')
  bindTree(v,edit,api)
  otherEdits.forEach((key,i)=>action('saved'+i,async()=>{
   try{
@@ -333,8 +340,17 @@ function receipt(v,edit,note,changed=false,join=null,owner=null){
    await copy(invite,'inviteStatus','Invitation copied. Only the link to sign is included.','Invitation for friends')
   })
  }
- if(personal){
+ if(owner&&!closed){
   bindOwnerReminder(v,owner,api)
+  action('inviteMessage',async()=>{
+   const trigger=$('inviteMessage')
+   const fresh=await api('view',{key:owner})
+   if(!trigger.isConnected)return
+   if(wishesClosed(fresh))return go(owner)
+   share(fresh,true)
+  })
+ }
+ if(personal){
   if(!closed)watchReceipt(owner,fresh=>receipt({...v,now:fresh.now,claimed:fresh.claimed},edit,note,changed,join,owner))
   action('giftMessage',async()=>{
    const fresh=await api('view',{key:owner})
@@ -382,10 +398,54 @@ async function writer(v,k,owner=null){
  }
  compose(v,k,k,owner)
 }
-const context={api,go,key,practiceData,beginPractice,write:(v,k)=>writer({...v,role:'join'},v.join,k)}
+function firstGroupWish(v,k){
+ compose({...v,role:'join',firstGroup:true},v.join,v.join,k)
+}
+const context={api,go,key,firstGroupWish,practiceData,beginPractice,write:(v,k)=>writer({...v,role:'join'},v.join,k)}
 
+// The composer and confirmation must describe the same audience, including after a review change.
+function wishPrivacy(v,shared,wasShared,preview=false){
+ if(v.community)return groupPrivacy(v)
+ if(v.practice)return ''
+ const friends=shared
+  ?'Anyone with the invitation can read your name and wish '+(v.approvalRequired?'after approval or if review is turned off.':'right away.')
+  :v.canShare?'Friends see only a dim ornament.':'Friends see only ornaments.'
+ const organiser=v.moderated?'The organiser sees your name and can read or remove your wish until the tree is claimed.':'The organiser sees your signed name.'
+ const claim='The first person to claim the tree can read and save your wish'+(v.immediate?' immediately.':' from Christmas Day.')
+ const storage=v.pub?(preview?'The app creator can’t read your encrypted wish from the database alone.':encryptionNotice):'This older tree stores wishes as readable text on our server.'
+ const policy='<a target="_blank" rel="noopener noreferrer" href="/#privacy">Privacy policy</a>'
+ const copies=!shared&&wasShared?'People may still have copies of your shared wish.':''
+ const review=v.approvalRequired?'Your wish needs approval while review is on.':'The organiser can require approval.'
+ return `<div class="wishPrivacyNotes">
+  ${!preview&&v.canShare?'<small id="scopeHelp">'+(shared?friends+' Anyone can forward the invitation.':copies)+'</small>':''}
+  ${preview?'':'<small class="privacyLine">'+storage+' '+policy+'</small>'}
+  <details class="sourceInfo">
+   <summary>Who can read my wish?</summary>
+   <ul${preview?'':' id="audience"'}>
+    ${v.personal&&!v.canShare?'':'<li>'+friends+'</li>'}
+    ${copies?'<li>'+copies+'</li>':''}
+    ${v.personal&&!v.moderated?'':'<li>'+organiser+'</li>'}
+    <li>${claim}</li>
+    ${v.moderated&&!(shared&&v.approvalRequired)?'<li>'+review+'</li>':''}
+    <li>Only you can edit your wish.</li>
+    ${shared?'<li>Anyone can forward the invitation.</li>':''}
+    ${preview?'<li>'+storage+'</li>':''}
+   </ul>
+   ${preview?policy:''}<div>GitHub · ${sourceLink}</div>
+  </details>
+ </div>`
+}
+
+const enterGroup=(v,join,saved)=>groupPage(v,join,{api,go,edits:savedEdits,write:compose,forget:forgetEdit},saved)
 function compose(v,k,join=null,owner=null,sample=null){
  const edit=v.role==='edit',id=edit?k:key()+(v.pub?'.'+WishLock.editKey():'')+(v.canShare?'.'+WishLock.parts(k)[2]:''),old=v.note||{}
+ const backToGroup=()=>go(join||k)
+ if(v.community&&edit&&wishesClosed(v)){
+  form('Your wish',bauble(old.ornament)+'<p class="letter">'+esc(old.text)+'</p><small>Signing is paused or closed. You can still withdraw your wish.</small>'+btn('withdraw','Withdraw my wish')+(join?btn('backGroup','Back to tree'):''),v.name)
+  action('withdraw',withdraw)
+  if(join&&!v.firstGroup)action('backGroup',backToGroup)
+  return
+ }
  let photo=old.photo,active=true
  let chosen=design(old.ornament)||ornaments[0]
  // Reusing an old practice wish may bring its words, never its photo.
@@ -404,45 +464,48 @@ function compose(v,k,join=null,owner=null,sample=null){
   action('backReceipt',()=>receipt(v,k,old,false,join,owner))
   action('withdraw',withdraw);return
  }
- form((edit?'Edit your wish for ':'Leave a little Christmas wish for ')+v.name,`${groupLine(v)}<p class="mini">${sample?'Sample invitation · Nothing will be sent':v.practice?'Practice only · Nothing will be sent':v.immediate?'Test tree · Sign before '+esc(v.name)+' claims the tree.':'Opens '+esc(date(v))}</p>
- ${v.practice?'':treeLink}
- <label>Your name<input id="author" maxlength="36" value="${esc(old.from||(v.personal?v.sender:''))}"></label>
+ form((v.firstGroup?'Hang the first ornament on ':edit?'Edit your wish for ':'Leave a little Christmas wish for ')+v.name,`${v.community?'':groupLine(v)}<p class="mini">${v.firstGroup?'Add your wish, then invite friends.':v.community?'Group tree · '+esc(v.sender)+' invited you':sample?'Sample invitation · Nothing will be sent':v.practice?'Practice only · Nothing will be sent':v.immediate?'Test tree · Sign before '+esc(v.name)+' claims the tree.':'Opens '+esc(date(v))}</p>
+ ${v.community?(join&&!v.firstGroup?btn('backGroup','Back to the tree'):''):v.practice?'':treeLink}
+ <label>Your name<input id="author" maxlength="36" value="${esc(old.from||(v.personal||v.firstGroup?v.sender:''))}"></label>
  <fieldset class="ornamentPicker"><legend>Your ornament</legend>
  <small class="inspiration">Pick an ornament for inspiration, or write whatever is in your heart.</small>
  <div class="ornamentGrid">${ornaments.map(d=>`<label><input type="radio" name="ornament" value="${d.id}" aria-label="${d.name}" ${chosen===d?'checked':''}>${bauble(d.id,true)}</label>`).join('')}</div></fieldset>
- ${v.canShare&&v.moderated?'<small id="privateIntro">Only you, the sender (tree organiser) and the recipient can read your private wish. Keep your links private.</small>':''}
+ ${!v.community&&v.canShare&&v.moderated?'<small id="privateIntro">Only you, the sender (tree organiser) and the recipient can read your private wish. Keep your links private.</small>':''}
  <label for="text">Your wish</label>
  <p id="prompt" aria-live="polite" aria-atomic="true"></p>
  <button id="idea" type="button" class="quiet" aria-controls="prompt">Give me another idea <span aria-hidden="true">↻</span></button>
  <textarea aria-describedby="prompt" rows="3" maxlength="1200" id="text" placeholder="Use the idea above or write your own…">${esc(old.text||'')}</textarea>
  ${photo?`<div id="photobox"><img id="thumb" src="${esc(photo)}" alt="Your attachment"><button class="quiet" id="remove">Remove photo</button></div>`:''}
- ${v.canShare?`<label for="visibility">Who can read your wish?</label>
+ ${v.community?'<input type="hidden" id="visibility" value="shared">':v.canShare?`<label for="visibility">Wish visibility</label>
  <select id="visibility"><option value="private">Private</option><option value="shared" ${old.shared?'selected':''}>Everyone with the invitation</option></select>
- <small id="scopeHelp"></small>`:''}
- ${v.practice?'':'<small class="privacyLine">'+(v.pub?encryptionNotice:'This older tree stores wishes as readable text on our server.')+' <a target="_blank" rel="noopener noreferrer" href="/#privacy">How we protect your wishes</a> · <a target="_blank" rel="noopener noreferrer" href="/#privacy">Privacy policy</a></small>'}
- ${v.moderated?'<small id="audience">The organiser sees your signed name and can read or remove your wish until the tree is claimed. '+(v.approvalRequired?'New or edited wishes wait while approval is on.':'The organiser can choose to include only approved wishes.')+' Only you can edit it.'+(v.canShare?'':' Other friends see ornaments only.')+' The first person to claim the tree from Christmas Day can read and save the wishes.</small>':v.personal?'<small id="audience">Only the first person to claim the tree can read and save your wish.</small>':v.practice?'':'<small id="audience">Friends see ornaments. The organiser sees your signed name. The first person to claim '+esc(v.name)+'’s tree can read and save the wishes'+(v.immediate?' immediately':' from Christmas Day')+'.</small>'}
+ `:''}
+ ${v.practice?'':'<div id="wishAccess">'+(v.canShare?'':wishPrivacy(v,false,old.shared))+'</div>'}
  <div class="actions">${v.practice?'<button id="practiceBack" class="secondary">Back</button>':''}<button class="primary" id="review">Preview wish</button></div>
  ${edit?'<button class="quiet" id="withdraw">Withdraw my wish</button>':''}
  `,v.practice?'Practice tree':edit?'Your wish':v.personal?'Your tree':owner?'Your tree':(v.sender||'A friend')+' invited you','','composer')
  if(v.canShare){
   const describe=()=>{
-   if($('privateIntro'))$('privateIntro').hidden=$('visibility').value==='shared'
    const shared=$('visibility').value==='shared'
-   $('scopeHelp').textContent=shared?
-    'Anyone with the invitation can read your name and wish '+(v.approvalRequired?'once approved or if review is switched off':'right away')+'. Links can be forwarded.':
-    'Friends see a dim ornament. Your words stay private from other contributors.'+(old.shared?' Copies already seen or saved cannot be recalled.':'')
+   if($('privateIntro'))$('privateIntro').hidden=shared
+   $('wishAccess').innerHTML=wishPrivacy(v,shared,old.shared)
   }
   $('visibility').onchange=describe
   describe()
  }
- if(!v.practice)bindTree(v,k,sample?async()=>({ornaments:sample}):api)
- if(edit&&!v.practice){
+ if(v.community){
+  if(join&&!v.firstGroup)action('backGroup',backToGroup)
+  if(edit){
+   $('withdraw').insertAdjacentHTML('beforebegin',btn('copyEdit','Copy my private edit link')+'<div id="editStatus" role="status"></div>')
+   action('copyEdit',()=>copy(base+k,'editStatus','Private edit link copied.','Edit link'))
+  }
+ }else if(!v.practice)bindTree(v,k,sample?async()=>({ornaments:sample}):api)
+ if(edit&&!v.practice&&!v.community){
   $('review').insertAdjacentHTML('afterend',btn('cancelEdit','Cancel changes'))
   action('cancelEdit',()=>receipt(v,k,old,false,join,owner))
  }else if(v.previous){
   $('review').insertAdjacentHTML('afterend',btn('previousWish','Back to my saved wish'))
   action('previousWish',()=>writer(v,join,owner))
- }else if(owner){
+ }else if(owner&&!v.firstGroup){
   $('review').insertAdjacentHTML('afterend',btn('backHub','Back to the tree'))
   action('backHub',()=>go(owner))
  }
@@ -461,6 +524,7 @@ function compose(v,k,join=null,owner=null,sample=null){
  async function withdraw(){
   if(v.practice){if(confirm('Remove this practice note?'))changePractice(v,k,null);return}
   if(confirm('Remove this note? Any downloaded copies remain.')){await api('withdraw',{key:k});if(join)forgetEdit(join,k)
+   if(v.community&&join)return go(join)
    form('Wish withdrawn','<p id="withdrawn">Your edit link no longer works. You can close this page.</p>'+(owner?btn('backHub','Back to the tree'):''),'For '+v.name,'letter')
    if(owner)action('backHub',()=>go(owner))}
  }
@@ -470,7 +534,7 @@ function compose(v,k,join=null,owner=null,sample=null){
  let from=$('author').value.trim(),text=$('text').value.trim(),type=chosen.type,ornament=chosen.id
  if(!text||!from){$(from?'text':'author').focus();throw Error('Please enter your name and a message.')}
  const dialog=$('sheet')
- $('content').innerHTML='<h2 id="heading">From '+esc(from)+'</h2>'+bauble(ornament)+(photo?'<img class="photo" alt="Preview" src="'+esc(photo)+'">':'')+'<p class="letter">'+esc(text)+'</p>'+(v.practice?'':'<small class="audience">'+esc((v.canShare?$('scopeHelp').textContent+' ':'')+$('audience').textContent)+'</small>')+'<div class="actions"><button class="secondary" id="change">Edit</button><button class="primary" id="submitNote">'+(edit?'Save changes':v.practice?'Save practice wish':'Add to '+esc(v.name)+'’s tree')+'</button></div><p id="err" class="err" role="alert"></p>'
+ $('content').innerHTML='<h2 id="heading">From '+esc(from)+'</h2>'+bauble(ornament)+(photo?'<img class="photo" alt="Preview" src="'+esc(photo)+'">':'')+'<p class="letter">'+esc(text)+'</p>'+wishPrivacy(v,shared,old.shared,true)+'<div class="actions"><button class="secondary" id="change">Edit</button><button class="primary" id="submitNote">'+(edit?'Save changes':v.practice?'Save practice wish':v.community?'Add to our tree':'Add to '+esc(v.name)+'’s tree')+'</button></div><p id="err" class="err" role="alert"></p>'
  openSheet('text');$('change').onclick=()=>dialog.close()
  if(sample){
   $('submitNote').remove()
@@ -490,7 +554,6 @@ function compose(v,k,join=null,owner=null,sample=null){
    if(err.status===412){
     v.approvalRequired=false
     $('visibility').onchange()
-    $('audience').textContent='The organiser can read or remove your wish until the tree is claimed. Anyone with the invitation can read shared wishes immediately.'
     dialog.close()
     active=true
     $('issue').textContent=err.message
@@ -514,12 +577,20 @@ function compose(v,k,join=null,owner=null,sample=null){
   dialog.close()
   if(!edit&&!v.immediate)recordAction('wishes_added')
   if(join&&!edit)rememberEdits(join,[id,...savedEdits(join)])
+  if(v.community){
+   if(v.firstGroup)return go(owner)
+   if(!join)return go(k)
+   try{await enterGroup(await api('view',{key:join}),join,{ornament,approvalRequired:!!result.approvalRequired})}
+   catch{form('Wish saved',primary('backGroup','Return to the tree'),v.name);action('backGroup',backToGroup)}
+   return
+  }
   receipt({...v,approvalRequired:!!result.approvalRequired,approved:false},id,{from,text,type,photo,ornament,shared},edit,join,owner)
  }finally{dialog.removeEventListener('cancel',hold);save.textContent=label;if($('change'))$('change').disabled=false}
  }catch(e){active=true;if($('err')){$('err').textContent=e.message;$('submitNote').disabled=false}else $('issue').textContent=e.message}}
  })
 }
 export async function route(start,confirmed){
+ titleForTree()
  let k=location.hash.slice(1)
  if(site&&k.startsWith('reminder-')){
   const original=await recoverReminder(k)
@@ -534,6 +605,7 @@ export async function route(start,confirmed){
  if(k==='privacy')return privacy()
  if(!site||k==='demo')return start(null,site?await identify(measure()):null)
  if(!k)return landing(start)
+ if(k==='group')return create(context,false,false,history.state?.preset||{})
  if(k==='personal')return create(context,false,true)
  if(k==='create'||k==='setup')return create(context,k==='setup')
  if(k==='practice'||k.startsWith('practice-'))return practiceRoute(k,start)
@@ -541,6 +613,7 @@ export async function route(start,confirmed){
  if(confirmed)k=confirmed.secret
  let v=await api('view',{key:k})
  if(confirmed&&v.role!=='recipient')throw Error('Please reopen your original link.')
+ titleForTree(v)
  if(v.role==='gift'&&v.now>=v.when){
   const onCover=(secret,first)=>route(start,{secret,first})
   const secret=await claimGift(v,k,api,key,onCover)
@@ -549,6 +622,8 @@ export async function route(start,confirmed){
   v=await api('view',{key:k})
   if(v.role!=='recipient')throw Error('Use your private recovery link.')
  }
+ if(v.community&&v.role==='join')return await enterGroup(v,k)
+ if(v.role==='owner'&&v.community&&!v.count&&!wishesClosed(v)&&(read('new')===k||history.state?.created))return firstGroupWish(v,k)
  if(v.role==='owner'&&history.state?.personal){
   history.replaceState(null,'')
   if(!v.count&&!wishesClosed(v))return compose({...v,role:'join',personal:true},v.join,v.join,k)
@@ -571,6 +646,7 @@ export async function route(start,confirmed){
  }
  locked(v,k)
  }catch(e){
+  titleForTree()
   const missing=e.status===404
   form(missing?'Tree unavailable':'Couldn’t load this tree',`<p>${missing?'Ask the person who shared this link for the latest one.':e.linkError?esc(e.message):'Check your connection and try again.'}</p>
    ${missing?primary('home','Back home'):primary('retry','Try again')}`,'Christmas Globe','parcel','hero')
@@ -585,11 +661,13 @@ function privacy(){
  <p><strong>New trees use encryption.</strong> ${encryptionNotice} The app operator stores the encrypted words without the key needed to read them.</p>
  <h3>Who can read my wish?</h3>
  <p><strong>You</strong> can read and edit your own wish with your edit link. Only you can change your words.</p>
- <p><strong>The sender</strong> is the tree organiser. On new group trees, anyone with the organiser link can see signed names and read or remove wishes until the tree is claimed. This includes private wishes, even when approval is off. The organiser could keep a copy. Older trees without review show the organiser names and counts only.</p>
- <p><strong>The recipient</strong> can read and save all included wishes after claiming the tree. If approval is on, only approved versions appear. An edit needs fresh approval. Turning approval off includes pending wishes immediately.</p>
- <p><strong>Other friends</strong> see only a dim ornament for a private wish. If you choose “Everyone with the invitation”, anyone with that link can read your name and wish immediately, or once approved if review is on. Links can be forwarded. Switching back to private cannot recall copies. Older trees may have no sharing option.</p>
+ <p><strong>The sender</strong> is the tree organiser. On new personal trees, anyone with the organiser link can see signed names and read or remove wishes until the tree is claimed. This includes private wishes, even when approval is off. The organiser could keep a copy. Older trees without review show the organiser names and counts only.</p>
+ <p><strong>The recipient of a personal tree</strong> can read and save all included wishes after claiming the tree. If approval is on, only approved versions appear. An edit needs fresh approval. Turning approval off includes pending wishes immediately.</p>
+ <p><strong>Other friends on a personal tree</strong> see only a dim ornament for a private wish. If you choose “Everyone with the invitation”, anyone with that link can read your name and wish immediately, or once approved if review is on. Links can be forwarded. Switching back to private cannot recall copies. Older trees may have no sharing option.</p>
+ <p><strong>Group trees.</strong> Anyone with the group link can read included names and wishes, immediately or from Christmas Day as shown before signing. The organiser can always review and remove them. When approval is on, new and edited wishes wait for approval. The link can be forwarded. No one needs to claim a group tree.</p>
+ <p>Even on a group tree, keep your organiser and edit links to yourself. Share only the group invitation.</p>
  <p><strong>Keep private links safe.</strong> The invitation has a separate key for shared wishes. The secret after # stays in your browser when you open a link. For new trees we store a lookup code and encrypted keys. The website needs the secret in your link to unlock them.</p>
- <p>Claiming opens at midnight on 25 December in the chosen time zone. The first person to claim the tree gets recipient access. We don’t check identity. The organiser has the recipient link and could claim it first. Share it privately. The server enforces the date and claim. Someone with both the encrypted records and the full recipient or organiser link could read them earlier.</p>
+ <p>For personal trees, claiming opens at midnight on 25 December in the chosen time zone. The first person to claim the tree gets recipient access. We don’t check identity. The organiser has the recipient link and could claim it first. Share it privately. The server enforces the date and claim. Someone with both the encrypted records and the full recipient or organiser link could read them earlier.</p>
  <h3>Try it here</h3>
  <p>Use made-up words. This example runs on this page with fresh keys and the same encryption as a real tree. It sends and saves nothing.</p>
  <label for="exampleWish">Sample wish</label><textarea autocomplete="off" spellcheck="false" id="exampleWish" maxlength="1200" rows="2">Thanks for saving me a seat.</textarea>
@@ -601,18 +679,19 @@ function privacy(){
  <h3>Anonymous daily counts</h3>
  ${usageControl('shareCounts')}
  <p>This setting only affects counting. It never changes who can read your wishes. You can also change it in Help and settings. Your choice lasts until you change it or clear site data.</p>
- <p>On sites with analytics enabled, we count home page views, sample and recipient openings, new trees, wishes added and taps to share on WhatsApp. We also count trees started from a recipient’s tree. A tap doesn’t tell us whether you sent anything.</p>
- <p>When enabled, we combine counts by Malaysia day and send only daily totals to Google Analytics. Turning this off stops new counts. We can’t separate past counts to remove them. We leave out names, wishes, reports, private links, keys, visitor IP addresses and device details. We don’t record sessions or track individual visitors. We skip counting when your browser sends Global Privacy Control or Do Not Track.</p>
+ <p>We count home page views, sample and recipient openings, new trees, wishes added and taps to share on WhatsApp. We also count trees started from a recipient’s tree. A tap doesn’t tell us whether you sent anything.</p>
+ <p>We combine counts by Malaysia day and send only daily totals to Google Analytics. Turning this off stops new counts. We can’t separate past counts to remove them. We leave out names, wishes, reports, private links, keys, visitor IP addresses and device details. We don’t record sessions or track individual visitors. We skip counting when your browser sends Global Privacy Control or Do Not Track.</p>
  <h3>Problem reports</h3>
- <p>Opening the form sends nothing. When you select Send report, the text you enter goes to the site operator’s private Christmas Globe inbox in Cloudflare. Authorised administrators can read it. A daily cleanup removes reports older than 30 days. Leave out private wishes, links and personal details. The form doesn’t attach screenshots or tree details. A random reference helps check delivery and prevent duplicates.</p>
+ <p>Opening the form sends nothing. When you select Send report, the text you enter goes to James’s private Christmas Globe inbox in Cloudflare. Authorised administrators can read it. A daily cleanup removes reports older than 30 days. Leave out private wishes, links and personal details. The form doesn’t attach screenshots or tree details. A random reference helps check delivery and prevent duplicates.</p>
  <h3>Copies and recovery</h3>
  <p>WhatsApp receives the message and link you choose to share when you open it. Keep private links out of groups. Browser history, clipboard, chat copies and device backups can contain keys. Calendar shortcuts need the original browser. Earlier downloads may contain readable wishes. Keep them private.</p>
  <p>Keep the edit and organiser links safe. After claiming, save the recovery link privately. The claiming browser remembers access. If you lose it and the recovery link, we can’t restore your access. A sender can resend an unclaimed tree from their organiser link.</p>
  <p>We keep trees until the organiser deletes them. Writers can withdraw their wish through their edit link. The recipient can remove their shared thank-you. Removal from the tree cannot recall saved copies or instantly erase provider backups.</p>
- <h3>Christmas Globe is open source</h3>
- <p>Explore the code on GitHub at ${sourceLink}. You can use, change and share the original project code, even commercially, under the MIT licence. Keep the copyright and licence notice with copies or substantial portions of the software. The repository includes example wishes and a synthesised soundtrack. Your tree and private links stay out of it.</p>
- <h3>Verify the original website</h3>
- <p><a href="https://github.com/friedbeef1/christmas-globe-privacy" target="_blank" rel="noreferrer noopener">Inspect the encryption code for christmas.anyinkling.com</a>. The published verification hashes cover the original website only. Forks can differ. Neither it nor a source comparison proves which code every visitor receives. A changed website could read words or keys in your browser.</p>
+ <details class="sourceInfo"><summary>Open source on GitHub · MIT</summary>
+ <p>Explore the code on GitHub at ${sourceLink}. You can use, change and share the original project code, even commercially, under the MIT licence. Keep the copyright and licence notice with copies or substantial portions of the software. The public repository includes sample wishes and its own music. Your tree and private links stay out of it.</p>
+ <h3>Verify this website</h3>
+ <p><a href="https://github.com/friedbeef1/christmas-globe-privacy" target="_blank" rel="noreferrer noopener">Inspect the encryption code and verify the release</a>. The example shows how the code works. Neither it nor a source comparison proves which code every visitor receives. A changed website could read words or keys in your browser.</p>
+ </details>
  </div>`+btn('home','Back to Christmas Globe'),'Privacy · 18 December 2026')
  action('home',()=>go(''))
  bindUsage('shareCounts')

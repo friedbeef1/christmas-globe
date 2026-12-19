@@ -52,7 +52,38 @@ function twist(start,stamp){
  }
 }
 
-// A bed of snow sits on the curved base beneath the tree. Only raised flakes need integrating.
+// Project world down into portrait device axes. Keep some downward pull
+// when the screen lies flat so flakes still settle on the plinth.
+function gravity(beta,gamma){
+ const b=beta*Math.PI/180,g=gamma*Math.PI/180
+ const x=Math.cos(b)*Math.sin(g),z=-Math.cos(b)*Math.cos(g)
+ const down=Math.max(.45,Math.sin(b)),length=Math.hypot(x,down,z)
+ return [x/length,down/length,z/length]
+}
+// Integrate each flake instead of shearing the whole snow field on tilt.
+// Re-enter on the upstream glass, hidden by the shader's soft rim fade.
+function snowfall(xyz,random){
+ const speeds=Float32Array.from({length:xyz.length/3},()=>.22+.34*random())
+ function step(dt,gx,down,gz){
+  for(let i=0,j=0;i<speeds.length;i++,j+=3){
+   const d=speeds[i]*Math.min(.1,dt)
+   let x=xyz[j]+d*gx,y=xyz[j+1]-d*down,z=xyz[j+2]+d*gz
+   if(y<=-1.91||x*x+y*y+z*z>6.3504){
+    const a=random()*Math.PI*2
+    y=2.52*(2*random()-1)
+    const r=Math.sqrt(Math.max(0,6.3504-y*y))
+    x=r*Math.cos(a);z=r*Math.sin(a)
+    if(x*gx-y*down+z*gz>0){x=-x;y=-y;z=-z}
+    if(y<=-1.91)y=-y
+   }
+   xyz[j]=x;xyz[j+1]=y;xyz[j+2]=z
+  }
+ }
+ return step
+}
+
+// Loose grains roll over the fixed snow cap. Vary friction and resting
+// radius so the whole layer does not slide as one sheet.
 function flurry(random){
  const xyz=new Float32Array(2688*3),velocity=new Float32Array(xyz.length)
  let energy=0,spin=0,active=false
@@ -83,19 +114,34 @@ function flurry(random){
    velocity[j+1]=Math.max(-9,Math.min(12,velocity[j+1]*.46+toss-s*y))
   }
  }
- function step(dt,gx=0,gz=0){
-  if(!active||dt<=0)return false
+ function step(dt,gx=0,gz=0,down=1){
+  const slope=Math.hypot(gx,gz)
+  const sliding=slope>.09
+  if((!active&&!sliding)||dt<=0)return false
   const steps=Math.ceil(Math.min(dt,.15)*60),h=Math.min(dt,.15)/steps
   for(let n=0;n<steps;n++){
    energy*=Math.exp(-h*1.3);spin*=Math.exp(-h*1.55)
    const drag=Math.exp(-h*1.85)
    active=false
    for(let j=0;j<xyz.length;j+=3){
-    if(!velocity[j]&&!velocity[j+1]&&!velocity[j+2])continue
+    if(!velocity[j]&&!velocity[j+1]&&!velocity[j+2]){
+     if(!sliding||j%4!==0||slope<.09+(j%37)*.012)continue
+     let x=xyz[j],z=xyz[j+2]
+     const travel=h*(.55+(j%31)*.027)
+     x+=gx*travel;z+=gz*travel
+     const limit=1.38+(j%43)*.007
+     const r2=x*x+z*z
+     if(r2>limit*limit){
+      const scale=limit/Math.sqrt(r2)
+      x*=scale;z*=scale
+     }
+     xyz[j]=x;xyz[j+1]=floor(x,z)+.024;xyz[j+2]=z
+     continue
+    }
     active=true
     let x=xyz[j],y=xyz[j+1],z=xyz[j+2]
     const g=1.06+(j%17)*.073
-    let vx=velocity[j]*drag+h*(g*gx-spin*z),vy=velocity[j+1]*drag-h*g,vz=velocity[j+2]*drag+h*(spin*x+g*gz)
+    let vx=velocity[j]*drag+h*(g*gx-spin*z),vy=velocity[j+1]*drag-h*g*down,vz=velocity[j+2]*drag+h*(spin*x+g*gz)
     x+=vx*h;y+=vy*h;z+=vz*h
     const r2=x*x+y*y+z*z
     if(r2>radius*radius){
@@ -110,8 +156,8 @@ function flurry(random){
     velocity[j]=vx;velocity[j+1]=vy;velocity[j+2]=vz
    }
   }
-  return true
+  return active||sliding
  }
  return {xyz,kick,step,settle}
 }
-module.exports={detector,flurry,twist}
+module.exports={detector,flurry,twist,gravity,snowfall}

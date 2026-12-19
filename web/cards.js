@@ -32,7 +32,7 @@ export function form(title,body,tag='Christmas Globe',image='',cls=''){
 export const zoneName=v=>v.zone.split('/').at(-1).replaceAll('_',' ')
 export const yearOf=v=>Number.isFinite(v.when)?Number(new Intl.DateTimeFormat('en-US',{timeZone:v.zone,year:'numeric'}).format(v.when)):undefined
 export const groupLine=v=>v?.group?'<div class="groupName" dir="auto">'+esc(v.group)+'</div>':''
-export const wishesClosed=v=>v.immediate?v.claimed:v.now>=v.when
+export const wishesClosed=v=>v.community?v.gathering!=='open':v.immediate?v.claimed:v.now>=v.when
 export const date=v=>'25 Dec '+yearOf(v)+' at midnight in '+zoneName(v)
 export function read(k){try{return sessionStorage.getItem('globe-'+k)}catch{return null}}
 export function remember(k,v){
@@ -82,7 +82,7 @@ export function share(v,invite,trigger='passLink'){
  const greeting=!included?'Sending you warm Christmas wishes and a little Christmas magic.':
   included===1?'There’s a Christmas wish for you inside this snow globe.':
   'We’ve tucked our Christmas wishes for you inside this snow globe.'
- const lines=spread?'Try this 🎄 Make a Christmas tree for someone and get your friends to add wishes too.':invite?
+ const lines=v?.community?((wishesClosed(v)?'Come see our Christmas tree 🎄':'Hang a wish on our Christmas tree 🎄')+' Anyone with this link can read the wishes'+(v.sealed?' from '+date(v):' now')+'.'):spread?'Try this 🎄 Make a Christmas tree for someone and get your friends to add wishes too.':invite?
   v.immediate?'Help me surprise '+v.name+'! Pick an ornament and sign a wish on this test tree. It can be opened right away, so please sign before '+v.name+' claims it.':
   'I’m collecting Christmas wishes for '+v.name+'. Pick an ornament and sign a wish for their tree by the end of 24 Dec'+(practice?'':' '+yearOf(v))+', '+zoneName(v)+' time.':
   'Merry Christmas, '+v.name+'!\n'+greeting+'\n'+(practice||opened?'You can open it now.':'It opens at midnight on 25 Dec '+yearOf(v)+', '+zoneName(v)+' time.')

@@ -34,7 +34,7 @@ const handle=(op,data)=>{
   return r.fulfill({status:reply.status,json:reply.body})
  })
  const shot=async id=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+id+'.png'})}
- await p.goto(base);await p.tap('#newGift');await p.fill('#sender','Una');await p.fill('#name','Rae')
+ await p.goto(base);await p.tap('#startTree');await p.fill('#sender','Una');await p.fill('#name','Rae')
  for(const [width,height] of [[320,568],[844,390],[1366,840],[390,844]]){
   await p.setViewportSize({width,height})
   await p.tap('#help')
@@ -46,9 +46,14 @@ const handle=(op,data)=>{
   assert.equal(await p.innerText('#content .creatorCredit'),'Created by James Yeang · An Any Inkling project')
   const repo=p.locator('#content .sourceLink')
   assert.equal(await repo.count(),1)
+  assert(!await repo.isVisible())
+  await p.tap('#content .sourceInfo summary')
+  assert(await repo.isVisible())
   assert.equal(await repo.innerText(),'friedbeef1/christmas-globe')
   assert.equal(await repo.getAttribute('href'),'https://github.com/friedbeef1/christmas-globe')
   assert.equal(await repo.getAttribute('rel'),'noopener noreferrer')
+  await p.tap('#content .sourceInfo summary')
+  await p.evaluate(()=>document.querySelector('#sheet').scrollTop=0)
   if(width===390)await shot('help-top')
   await p.tap('#problem')
   assert.equal(await p.evaluate(()=>document.activeElement.id),'heading')

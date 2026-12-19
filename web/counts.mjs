@@ -5,8 +5,7 @@ export const actions=Object.freeze([
 ])
 const optOut='globe-ga4-optout-v1'
 let temporaryOff=false
-// Disabled outside the reserved test host unless a self-host explicitly configures it.
-export function publicSite(){return location.origin==='https://counts.example'}
+export function publicSite(){return location.origin==='https://christmas.anyinkling.com'}
 export function blocked(){return navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'}
 function preference(){
  try{return localStorage.getItem(optOut)}catch{return undefined}

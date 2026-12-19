@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {allowed,configured,totals,deliver} from '../totals.mjs'
 import {actions,count,setSharing} from '../web/counts.mjs'
-const host='https://counts.example'
+const host='https://christmas.anyinkling.com'
 const secret='CANARY_NEVER_FORWARD',token='G-EXAMPLE000:'+'X'.repeat(36)
 const makeRequest=(path,options={})=>{
  const u=new URL(host+'/api/count/'+path)

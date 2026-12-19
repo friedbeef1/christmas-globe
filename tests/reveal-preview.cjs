@@ -1,3 +1,4 @@
+const unwrapSteps=require('./unwrap-steps.cjs')
 const {chromium}=require('playwright-core'),fs=require('node:fs'),assert=require('node:assert/strict')
 const notes=require('./sample-cards.json')
 const html=fs.readFileSync(process.env.PREVIEW_HTML||'public/index.html')
@@ -24,7 +25,10 @@ const base='https://globe.example/',errors=[]
  const shot=async(p,n)=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+n+'.png'})}
  if(!process.env.FOLD_ONLY){
  const p=await page(390,844)
- await p.goto(base);await p.tap('#sample');await p.waitForSelector('#unseal')
+ await p.goto(base);await p.waitForSelector('#sample')
+ assert.equal(await p.title(),'Christmas Globe')
+ await p.tap('#sample');await p.waitForSelector('#unseal')
+ assert.equal(await p.title(),'Random Family in Springfield · Christmas Globe')
  assert.equal(await p.innerText('#who'),'Homer')
  assert.equal(await p.innerText('#wrap .groupName'),'Random Family in Springfield')
  for(const [width,height] of [[320,568],[360,360],[390,844]]){
@@ -33,10 +37,18 @@ const base='https://globe.example/',errors=[]
   assert(await p.locator('#wrap .labelPaper').evaluate(e=>e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1))
   await shot(p,'sample-tag-'+width)
  }
- await p.tap('#unseal');await p.waitForSelector('#stage canvas');await p.waitForSelector('#wrap',{state:'hidden'})
+ await unwrapSteps(p);await p.waitForSelector('#stage canvas');await p.waitForSelector('#wrap',{state:'hidden'})
  assert.match(await p.getAttribute('#stage','aria-label'),/Random Family in Springfield/)
  await p.waitForTimeout(580)
  await shot(p,'sample-tree')
+ const picked=new Set()
+ for(let i=0;i<=notes.length;i++){
+  await p.locator('#stage').tap({position:{x:64,y:100}})
+  await p.waitForSelector('#back')
+  picked.add(await p.innerText('#heading'))
+  assert.equal(picked.size,Math.min(i+1,notes.length))
+  await p.tap('#back')
+ }
  await p.tap('#album')
  await shot(p,'sample-list')
  assert.match(await p.innerText('#sheet'),/Random Family in Springfield/)
@@ -61,7 +73,7 @@ const base='https://globe.example/',errors=[]
  assert.match(await p.innerText('#hint'),/All wishes opened/)
  await p.tap('#shareApp')
  assert((await p.innerText('#draft')).length<150)
- await p.tap('#cancelShare');await p.reload();await p.tap('#unseal');await p.tap('#album')
+ await p.tap('#cancelShare');await p.reload();await unwrapSteps(p);await p.tap('#album')
  assert.equal(await p.innerText('#thankAll'),'Thank everyone')
  await p.close()
  console.log('PASS all six family cards, engraving, sample-only thank-you, WhatsApp draft and reset')
@@ -74,17 +86,18 @@ const base='https://globe.example/',errors=[]
   const v={name:'June',when:1,now:2,zone:'UTC',group:'Our Little Circle'}
   return r.fulfill({json:claims?{...v,role:'recipient',uid:'b'.repeat(48),notes:[{from:'Mia',text:'Hello',type:'Wish',ornament:'star'}]}:{...v,role:'gift'}})
  })
+ if(axis!=='tap')await p.addInitScript(model=>Object.defineProperty(navigator,'userAgentData',{value:{getHighEntropyValues:async()=>({model})}}),axis==='book'?'SM-F956B':'SM-F741B')
  await p.goto(base+'#'+'a'.repeat(48));await p.waitForSelector('#claimGift')
  assert(await p.isVisible('.labelPaper #claimGift'))
  assert.equal(claims,0)
  await shot(p,axis+'-confirm')
  await p.tap('#claimGift');await p.waitForSelector('#unseal')
  assert.equal(claims,1)
- assert.equal(await p.innerText('#unseal'),'Unfold to unwrap')
+ assert.equal(await p.innerText('#unseal'),'← Undo the bow')
  await shot(p,axis+'-unfold')
  assert.equal(await p.locator('#copyRecovery').count(),0)
- if(axis==='tap')await p.tap('#unseal')
- else await p.setViewportSize({width,height})
+ if(axis==='tap')await unwrapSteps(p)
+ else{await require('./strip-cover.cjs')(p);await p.setViewportSize({width,height})}
  await p.waitForSelector('#wrap',{state:'hidden'})
  if(axis!=='tap')assert.equal(await p.getAttribute('#wrap','data-fold'),axis)
  await p.waitForSelector('#album');await p.tap('#album');await p.waitForSelector('#copyRecovery')

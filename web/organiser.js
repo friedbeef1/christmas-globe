@@ -6,9 +6,12 @@ import {offerReminder,reminderButton} from './reminders.js'
 const $=id=>document.getElementById(id)
 
 // Personal receipts and signed group trees share the same delivery choices.
-export function deliveryActions(v,invite=''){
+export function collectionActions(first=false){
+ return primary('inviteMessage',first?'Invite friends':'Invite more friends','chat')+reminderButton(true)
+}
+export function deliveryActions(v){
  if(wishesClosed(v))return primary('giftMessage','Share with '+v.name,'chat')
- return reminderButton(true,true)+invite+btn('giftMessage',(v.immediate?'Share with ':'Share early with ')+v.name)
+ return collectionActions()+btn('giftMessage',(v.immediate?'Share with ':'Share early with ')+v.name)
 }
 export function bindOwnerReminder(v,k,api){
  if(!$('remind'))return
@@ -20,7 +23,7 @@ export function bindOwnerReminder(v,k,api){
  })
 }
 
-export function manage(initial,k,{api,go,beginPractice,write}){
+export function manage(initial,k,{api,go,beginPractice,write,firstGroupWish}){
  let v=initial,active=false,skip=false,pending=false
  const open=()=>wishesClosed(v)
  // Recheck server time at the opening boundary between regular polls.
@@ -30,11 +33,11 @@ export function manage(initial,k,{api,go,beginPractice,write}){
   const left=v.when-v.now
   if(!v.immediate&&left>0&&left<=20000)openingTimer=setTimeout(refresh,left)
  }
- const giftTitle=()=>v.name+'’s Christmas tree'
+ const giftTitle=()=>v.community?v.name:v.name+'’s Christmas tree'
  const row=(title,id,label)=>`<div class="option"><span>${title}</span>${btn(id,label)}</div>`
  function access(){
   active=false
-  form('Save your private link',`<p>Save this link before leaving. Without it, you may lose access to manage the tree. Anyone with it can ${v.moderated?'read and remove wishes before the tree is claimed and ':''}manage ${esc(v.name)}’s tree.</p>
+  form('Save your private link',`<p>Save this link before leaving. Without it, you may lose access to manage the tree. Anyone with it can ${v.community?'review and remove wishes and ':v.moderated?'read and remove wishes before the tree is claimed and ':''}manage ${esc(v.name)}’s tree.</p>
    <div id="ownerStatus" role="status"></div>
    ${primary('copyOwner','Copy my private link','copy')}${btn('skipOwner','Skip for now')}`,'Just for you','key','hero')
   action('copyOwner',copyPrivate)
@@ -93,12 +96,12 @@ export function manage(initial,k,{api,go,beginPractice,write}){
   active=false
   const pending=summary?.pending, shared=summary?.shared
   const impact=pending?(pending===1?'One pending wish will':pending+' pending wishes will')+' be included for '+esc(v.name)+'.':'No wishes are waiting for approval.'
-  const visible=shared?(shared===1?'One of these wishes will':shared+' of these wishes will')+' be readable immediately by anyone with the invitation.':''
+  const visible=v.community&&v.sealed?'The group still has to wait until Christmas.':shared?(shared===1?'One of these wishes will':shared+' of these wishes will')+' be readable immediately by anyone with the invitation.':''
   form(off?'Turn off approval?':'Review every wish?',(off?
    `<p>${impact} ${visible}</p>
-   <small>New and edited wishes will go on the tree automatically. Private wishes stay private. Removed wishes stay removed.</small>`:
+   <small>New and edited wishes will go on the tree automatically. ${v.community?'':'Private wishes stay private. '}Removed wishes stay removed.</small>`:
    `<p>For an easier Christmas, leave approval off. You can still remove a wish if you need to.</p>
-   <p>Only approved wishes will be included. If none are approved, the tree will wait for your review. Check new or edited wishes before ${esc(v.name)} claims it.</p>
+   <p>Only approved wishes will be included. ${v.community?'Existing wishes will be hidden until approved. Edits need a new review. Anyone who already read a wish may have saved it.':'If none are approved, the tree will wait for your review. Check new or edited wishes before '+esc(v.name)+' claims it.'}</p>
    <small>We don’t send emails or notifications. Your tree shows how many wishes need review.</small>`)+
    (off?primary('disableApproval','Turn off approval'):primary('enableApproval','Only send approved wishes'))+btn('backHub',off?'Cancel':'Keep approval off'),giftTitle())
   action('backHub',cancel)
@@ -113,7 +116,7 @@ export function manage(initial,k,{api,go,beginPractice,write}){
   })
  }
  async function signers(start=0){
-  const trigger=$('signers')||$('backHub')||$('giftMessage')
+  const trigger=$('signers')||$('backHub')||$('giftMessage')||$('enableApproval')||$('disableApproval')
   const page=await api('signers',{key:k,start})
   if(!trigger.isConnected)return
   if(start&&!page.names.length)return signers()
@@ -124,8 +127,8 @@ export function manage(initial,k,{api,go,beginPractice,write}){
   v.approvedCount=page.approvedCount
   const rows=page.slots?page.names.map((name,i)=>'<li><button class="readWish" id="wish'+i+'"><bdi>'+esc(name)+'</bdi>'+(page.approved?'<span class="reviewState">'+(page.approved[i]?'Approved':'Pending')+'</span>':'')+'</button></li>').join(''):page.names.map(name=>'<li>'+(name===null?'<i>Private signature</i>':'<bdi>'+esc(name)+'</bdi>')+'</li>').join('')
   form(page.slots?'Review wishes':'Who signed?',`<p id="signedCount">${total(page.count)}</p>
-   <small>${page.approved?page.approvedCount+' approved · '+(page.count-page.approvedCount)+' pending. Only approved wishes are included.' :page.slots?'Tap a name to read the wish. You decide what stays in the tree. Check again for new or edited wishes before it’s claimed.':'One name per wish. Names can repeat. Only signatures appear here.'}</small>
-   ${page.approved&&page.slots?'<small>'+(!page.approvedCount&&page.count?'The tree will wait for your first approval. ':'')+'Edits need a new review. No alerts are sent. Review ends when the tree is claimed.</small>':''}
+   <small>${page.approved?page.approvedCount+' approved · '+(page.count-page.approvedCount)+' pending. Only approved wishes are included.' :v.community?'Tap a name to review or remove a wish.':page.slots?'Tap a name to read the wish. You decide what stays in the tree. Check again for new or edited wishes before it’s claimed.':'One name per wish. Names can repeat. Only signatures appear here.'}</small>
+   ${page.approved&&page.slots&&v.community?'<small>Edits need a new review. No alerts are sent.</small>':page.approved&&page.slots?'<small>'+(!page.approvedCount&&page.count?'The tree will wait for your first approval. ':'')+'Edits need a new review. No alerts are sent. Review ends when the tree is claimed.</small>':''}
    ${page.names.includes(null)?'<small>Earlier wishes were signed before name sharing.</small>':''}
    <ol class="signers" start="${start+1}">${rows}</ol>
    <div class="actions">${start?btn('previousNames','Previous'):''}${page.next?btn('nextNames','Next'):''}</div>
@@ -143,6 +146,24 @@ export function manage(initial,k,{api,go,beginPractice,write}){
   const first=!open()&&!v.count
   const caption=total(v.count)
   const waiting=v.canReview&&v.approvalRequired?v.count-v.approvedCount:0
+  if(v.community){
+   const timing=v.sealed?'Wishes open on '+date(v)+'.':'Everyone with the link can read the wishes now.'
+   form(v.name,`<p id="total">${esc(caption)}</p>
+    <small>${esc(timing)} ${open()?(v.gathering==='paused'?'Signing paused.':'Signing closed.'):'Anyone can forward the link.'}</small>
+    ${skip?'<small>Save your private organiser link in More.</small>':''}
+    <div class="groupActions">${first?primary('join','Write the first wish','tree'):primary('inviteMessage',open()?'Share the tree':'Invite more friends','chat')+
+     btn('join',open()?'View group tree':'View tree & leave a wish','secondary','tree')}
+    ${v.sealed?reminderButton(true):''}</div>
+    ${btn('signers',waiting?'Review pending wishes ('+waiting+')':'Review wishes')}
+`,'Your group tree',v.count?'filled':'tree','hero hub')
+   document.querySelector('header .tools').insertAdjacentHTML('afterbegin',btn('more','More','circle'))
+   action('more',settings)
+   if(!first)action('inviteMessage',()=>share(v,true))
+   if(v.sealed)bindOwnerReminder(v,k,api)
+   action('join',()=>first?firstGroupWish(v,k):go(v.join))
+   action('signers',signers)
+   return
+  }
   const blocked=waiting>0&&!v.approvedCount
   const timing=v.immediate?(open()?'Tree claimed. Wishes have closed.':'Test the countdown and open today. Friends can sign until '+v.name+' claims the tree.'):first?'Opens '+date(v):'Friends can still add wishes until the tree opens on '+date(v)+'.'
   form(giftTitle(),`${groupLine(v)}<p id="total" aria-live="polite">${esc(caption)}</p>
@@ -152,8 +173,8 @@ export function manage(initial,k,{api,go,beginPractice,write}){
    ${open()&&!v.immediate&&!blocked?'<small>Available since '+esc(date(v))+'</small>':''}
    ${skip?'<small>Keep this tab open. Save your private link in More before you leave.</small>':''}
    ${open()&&!v.immediate?'':'<small>'+esc(timing)+'</small>'}
-   ${first?primary('inviteMessage','Invite friends','chat')+btn('join','Write the first wish')+reminderButton(true):
-     blocked?(open()?'':reminderButton(true)+btn('inviteMessage','Invite more friends')):deliveryActions(v,btn('inviteMessage','Invite more friends'))}
+   ${first?collectionActions(true)+btn('join','Write the first wish'):
+     blocked?(open()?'':btn('inviteMessage','Invite more friends')+reminderButton(true)):deliveryActions(v)}
    ${open()?btn('settings','Tree settings'):''}
    <div class="treeLinks">${v.count&&!waiting?btn('signers',v.canReview?'Review wishes':'See who signed'):''}${btn('passLink','Share Christmas Globe')}</div>`,
    v.immediate?'Test tree':'Your tree',v.count?'filled':'tree','hero hub')
@@ -173,17 +194,37 @@ export function manage(initial,k,{api,go,beginPractice,write}){
   active=false
   form('Tree settings',`${groupLine(v)}<div id="ownerStatus" role="status"></div>
    ${row('Organiser link','copyOwner','Copy link')}
-   ${open()?'':row('Your wish','join','Write')}
-   ${row('Recipient link','giftMessage','Preview & share')}
+   ${open()||v.community?'':row('Your wish','join','Write')}
+   ${v.community?(v.gathering==='closed'?'<small>Signing closed permanently.</small>':row('Signing','toggleSigning',open()?'Resume':'Pause')+row('Close signing','stopSigning','Review')):row('Recipient link','giftMessage','Preview & share')}
    ${v.canReview?row('Wish approval','requireApproval',v.approvalRequired?'Turn off':'Turn on'):''}
-   ${row('Practice','practice','Try it')}
+   ${v.community?'':row('Practice','practice','Try it')+row('New group tree','newGroup','Start fresh')}
    ${row('Delete tree','destroy','Review')}
    ${primary('backHub','Back to '+v.name+'’s tree')}`,giftTitle())
   if(v.canReview)action('requireApproval',()=>requireApproval(settings))
   action('backHub',()=>{hub();refresh()});action('copyOwner',copyPrivate)
-  if(!open())action('join',add)
-  action('giftMessage',prepare)
-  action('practice',()=>beginPractice(v,k))
+  if(v.community){
+   async function change(state){
+    await api('gather',{key:k,state})
+    v=await api('view',{key:k});hub()
+   }
+   if($('toggleSigning'))action('toggleSigning',()=>change(open()?'open':'paused'))
+   if($('stopSigning'))action('stopSigning',()=>{
+    form('Close signing for good?','<p>No more wishes or edits. People can still read included wishes once open and withdraw their own. To reopen later, use Pause instead.</p>'+primary('backHub','Cancel')+btn('closeSigning','Permanently close signing'),v.name)
+    action('backHub',settings);action('closeSigning',()=>change('closed'))
+   })
+  }else{
+   if(!open())action('join',add)
+   action('giftMessage',prepare)
+   action('practice',()=>beginPractice(v,k))
+   action('newGroup',()=>{
+    form('Start a new group tree?','<p>Everyone with the new link can read the group wishes when they open. Your current tree stays separate. No wishes or links are copied.</p>'+primary('freshGroup','Create a separate tree')+btn('backHub','Cancel'),'Our group')
+    action('backHub',settings)
+    action('freshGroup',()=>{
+     history.pushState({preset:{group:v.group,sender:v.sender,zone:v.zone}},'','#group')
+     location.reload()
+    })
+   })
+  }
   action('destroy',()=>{
    form('Delete '+v.name+'’s tree?',`<p>This permanently removes the tree, wishes and photos. Downloaded copies will remain.</p>
     ${primary('keepGift','Keep the tree')+btn('confirmDelete','Delete permanently')}`,'Tree settings','parcel','hero')
@@ -218,7 +259,7 @@ export function manage(initial,k,{api,go,beginPractice,write}){
   try{
    const fresh=await api('view',{key:k})
    if(!active||$('portal').hidden||$('sheet').open)return
-   const changed=fresh.approvedCount!==v.approvedCount||fresh.approvalRequired&&fresh.count!==v.count||fresh.canReview!==v.canReview||fresh.thankYou!==v.thankYou||open()!==wishesClosed(fresh)||!!v.count!==!!fresh.count
+   const changed=fresh.sealed!==v.sealed||fresh.gathering!==v.gathering||fresh.approvedCount!==v.approvedCount||fresh.approvalRequired&&fresh.count!==v.count||fresh.canReview!==v.canReview||fresh.thankYou!==v.thankYou||open()!==wishesClosed(fresh)||!!v.count!==!!fresh.count
    v=fresh
    $('issue').textContent=''
    if(changed)hub()

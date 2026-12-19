@@ -1,3 +1,4 @@
+const unwrapSteps=require('./unwrap-steps.cjs')
 // Run the actual recipient bundle with synthetic wishes and an isolated clock.
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),fs=require('node:fs')
 const html=fs.readFileSync('public/index.html')
@@ -16,7 +17,7 @@ const executablePath=process.env.CHROME_BIN
     r.fulfill({contentType:'text/html;charset=utf-8',body:html}))
    await p.clock.install()
    await p.goto('https://globe.example/#'+'b'.repeat(48))
-   await p.tap('#unseal')
+   await unwrapSteps(p)
    await p.waitForSelector('#stage .hit:visible')
    await p.waitForSelector('#wrap',{state:'hidden'})
    const hint=()=>p.innerText('#hint')

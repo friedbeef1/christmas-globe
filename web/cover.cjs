@@ -4,7 +4,7 @@ function cover(d){
  const short=Math.min(d.sw,d.sh),long=Math.max(d.sw,d.sh)
  const compact=long<=490&&short/long>=.71
  // A Flip's tall screen is the inside. Only its small display is a cover.
- if(d.folded||compact)return true
+ if(compact)return true
  if(d.flip)return long<550
  // Without a model hint, a tall display alone is ambiguous. Prefer the
  // manual reveal unless the display also looks like a narrow book cover.
@@ -40,7 +40,7 @@ function measure(){
 }
 // Use a model hint only locally to recognise less unusually proportioned Samsung cover screens.
 async function identify(d){
- if(!d.touch||d.folded||Math.min(d.sw,d.sh)>=500||Math.max(d.sw,d.sh)<550)return d
+ if(!d.touch)return d
  let m=navigator.userAgent
  try{
   const answer=await Promise.race([navigator.userAgentData?.getHighEntropyValues?.(['model']),new Promise(resolve=>setTimeout(resolve,180))])
