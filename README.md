@@ -2,7 +2,15 @@
 
 Created by James Yeang · An Any Inkling project
 
-A Christmas tree you can send to someone. Invite friends to hang illustrated wishes, wrap the tree, then let the recipient open it on Christmas Day. Spin the globe, stir the snow and tap the glowing ornaments to read the wishes.
+## Say the thank-you you’ve been carrying.
+
+Someone may still remember a kindness you’ve forgotten. Christmas Globe gives us a little nudge to tell each other what stayed with us.
+
+Each ornament holds one thank-you. A prompt helps you remember a kindness. The words are yours.
+
+[Why we made Christmas Globe · Sharing guide and privacy table](https://friedbeef1.github.io/christmas-globe/)
+
+On the live website you can send a tree now or save it for Christmas Day. The published source below is a separate edition. Check its release label before comparing behaviour.
 
 [Try the sample](https://christmas.anyinkling.com/#demo) · [How privacy works](https://christmas.anyinkling.com/#privacy) · [MIT licence](LICENSE)
 
