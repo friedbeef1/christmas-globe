@@ -24,7 +24,8 @@ let now=Date.UTC(2026,11,20)
   await p.context().addCookies([{url:base,name:'private',value:'canary'}])
   await p.context().route('**/*',async r=>{
    const req=r.request(),u=new URL(req.url())
-   if(u.origin+'/'!==base||u.search){unexpected.push('other origin or query');return r.abort()}
+   const preview=req.isNavigationRequest()&&u.pathname==='/'&&['?invite','?open'].includes(u.search)
+   if(u.origin+'/'!==base||u.search&&!preview){unexpected.push('other origin or query');return r.abort()}
    if(u.pathname==='/')return r.fulfill({path:'public/index.html',contentType:'text/html'})
    if(u.pathname.startsWith('/api/count/')){
     const headers=await req.allHeaders()
@@ -67,7 +68,7 @@ let now=Date.UTC(2026,11,20)
   }
   await privacyNotice(p,'usageCounts')
   const notice=await p.innerText('.wishPrivacy')
-  assert.match(notice,/sender .tree organiser. can read or remove wishes until the recipient claims/)
+  assert.match(notice,/sender .tree organiser. can read or remove wishes, even after opening on new trees/)
   assert.match(notice,/app creator can’t read them from the database alone/)
   assert(await p.isChecked('#usageCounts'))
   assert.deepEqual(seen.splice(0),['home_views'])

@@ -1,4 +1,4 @@
-// Christmas Globe Web 181226 v13. This file runs unchanged in the page.
+// Little Lights. Legacy v1 protocol identifiers below must remain byte-identical for existing trees. This file runs unchanged in the page.
 globalThis.WishLock = (() => {
  const subtle=crypto.subtle, curve={name:'ECDH',namedCurve:'P-256'}
  const bytes=s=>new TextEncoder().encode(s)
@@ -130,7 +130,7 @@ globalThis.WishLock = (() => {
    const ids=data.short===undefined?null:await tokens(data.short)
    if(data.community&&ids)delete ids.gift
    const links=ids?await envelopes(ids,priv,pub+'.'+audience):undefined
-   const r=await send(op,{...(data.community?{community:data.community}:{}),links,shareProof,request,name,sender,group,zone,expected,pub,proof,moderated:true})
+   const r=await send(op,{...(data.community?{community:data.community}:{opening:data.opening}),links,shareProof,request,name,sender,group,zone,expected,pub,proof,moderated:true})
    if(ids){
     if(!r.compact)invalid()
     return ids

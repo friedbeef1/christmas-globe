@@ -1,10 +1,10 @@
-# Christmas Globe
+# Little Lights
 
 Created by James Yeang · An Any Inkling project
 
 ## Say the thank-you you’ve been carrying.
 
-Someone may still remember a kindness you’ve forgotten. Christmas Globe gives us a little nudge to tell each other what stayed with us.
+Someone may still remember a kindness you’ve forgotten. Little Lights gives us a little nudge to tell each other what stayed with us.
 
 [Try the sample](https://christmas.anyinkling.com/#demo) · [Send a tree](https://christmas.anyinkling.com/) · [FAQ](#faq) · [Run it locally](#run-it-locally)
 
@@ -16,9 +16,9 @@ Someone may still remember a kindness you’ve forgotten. Christmas Globe gives 
 
 > “On my first day, you saved me a seat. I didn’t know anyone. Thank you for making room for me.”
 
-## Why a tree?
+## Why Little Lights?
 
-Each ornament holds one thank-you. Open them one at a time and linger over the words.
+Each light on the tree is a kindness someone remembers. Each ornament holds one thank-you. Open them one at a time and linger over the words.
 
 - **A gentle start.** Each ornament suggests a question. Try another without losing a word you’ve written.
 - **One wish is enough.** We hide small totals so a single note feels like a whole Christmas present.
@@ -27,12 +27,21 @@ Each ornament holds one thank-you. Open them one at a time and linger over the w
 
 ## Sending a tree
 
-On [Christmas Globe · Web · 191226 v26](https://christmas.anyinkling.com/), no one needs an account.
+On [Little Lights · Web · 191226 v27](https://christmas.anyinkling.com/), no one needs an account.
 
 1. **Choose the audience.** Thank one person with as many ornaments as you like, or name a group tree and hang the first wish.
 2. **Choose the moment.** Trees open immediately by default. Christmas Day trees unlock at midnight on 25 December in the chosen time zone. Sharing early keeps the date. Confirming **Open early instead** unlocks every existing link permanently.
 3. **Share the right link.** Keep the organiser link private. It controls review, removal and deletion. Use the invitation to gather friends without spoiling the surprise. Send the recipient link privately to one person. For a group, everyone uses the group invitation.
 4. **Check the chat.** WhatsApp opens a draft for you to send. A calendar reminder only reminds you.
+
+<details><summary>See the home screen and WhatsApp previews</summary>
+<p align="center"><img src="docs/home.jpg" width="32%" alt="Little Lights home tag with the gratitude invitation"></p>
+<p align="center">
+  <img src="assets/design/share-globe.jpg" width="48%" alt="Share Little Lights">
+  <img src="assets/design/share-invite.jpg" width="48%" alt="Invite a friend to write">
+  <img src="assets/design/share-open.jpg" width="48%" alt="Send the wrapped tree">
+</p>
+</details>
 
 ## Who can read my wish?
 
@@ -84,26 +93,25 @@ New personal trees keep accepting wishes and edits after opening. Reopen the tre
 <p>Trees remain until deleted by their organiser. Deletion cannot erase prior copies or instantly clear backups. Anonymous daily totals can be switched off in Help. See the <a href="https://christmas.anyinkling.com/#privacy">privacy policy and local encryption demo</a> for details. Compare the release shown in Help with the <a href="https://github.com/friedbeef1/christmas-globe-privacy">published verifier</a>. A different release is unverified. Never submit a private link for checking.</p></details>
 
 <details><summary>How do I report a problem?</summary>
-<p>Open the question mark in Christmas Globe and choose Report a problem. Describe the action and what happened. Include the version from Help and your browser. Leave out names, links, messages and keys. Reports go to the private support inbox only when you send them. Reports older than 30 days are cleared daily. GitHub issues are public.</p></details>
+<p>Open the question mark in Little Lights and choose Report a problem. Describe the action and what happened. Include the version from Help and your browser. Leave out names, links, messages and keys. Reports go to the private support inbox only when you send them. Reports older than 30 days are cleared daily. GitHub issues are public.</p></details>
 
 [Standalone guide](https://friedbeef1.github.io/christmas-globe/) · [Privacy and encryption demo](https://christmas.anyinkling.com/#privacy)
 
 ## Source edition and licence
 
-**This checkout and the verifier cover Web 191226 v18.** The screenshots and guide above show the live v26 website. The older source has different opening and review rules. Its checksums will not match v26.
-
 **Make it your own.** You can use, change, host and sell this edition under the [MIT licence](LICENSE). Include the copyright and permission notice with all copies or substantial portions of the software. We welcome a link to [the original project](https://github.com/friedbeef1/christmas-globe), but MIT does not require a visible credit or a backlink.
 
 Versions published through [Web v13](https://github.com/friedbeef1/christmas-globe/blob/162a216/LICENSE) keep their original 0BSD terms. Third-party licences remain unchanged. See [Notices](NOTICE.md).
 
-## Verify a matching v18 release
+## Verify a matching v27 release
 
-**Christmas Globe · Web · Source · 191226 v1** includes the browser sources for **Christmas Globe · Web · 191226 v18**. The [independent verification instructions](https://github.com/friedbeef1/christmas-globe-privacy) include checksums, a local file checker and a dependency-free command. Never give a verifier your private link.
+**Little Lights · Web · Source · 191226 v2** includes the browser sources for **Little Lights · Web · 191226 v27**. The [independent verification instructions](https://github.com/friedbeef1/christmas-globe-privacy) include checksums, a local file checker and a dependency-free command. Never give a verifier your private link.
 
-Use LF line endings and Node.js 22.13 or newer. Place a saved v18 response in a clean checkout as `public-response.html`.
+Use LF line endings and Node.js 22.13 or newer. Run these commands in a clean checkout while v27 is live.
 
 ```sh
 npm ci --ignore-scripts
+curl -fsS https://christmas.anyinkling.com/ -o public-response.html
 node build.cjs --verify public-response.html
 ```
 
@@ -111,9 +119,9 @@ The audit build checks the entire downloaded response against the pinned SHA-256
 
 The ordinary build uses locally generated piano music, a self-hosting label, a reserved analytics origin and operator-specific wording. The self-hosted Worker has its own configuration, storage names and analytics settings. A successful page comparison cannot attest to server operations or guarantee what another visitor received. A changed client could capture words and keys.
 
-## What's included in v18
+## What's included in v27
 
-Choose a personal tree or a group tree. On a personal tree, the organiser can read and remove private wishes before claim. On a group tree, the organiser can review wishes and everyone with the group link can read included wishes when the tree opens. Group trees can open immediately or on Christmas Day. Approval is optional.
+Choose a personal tree or a group tree. On a personal tree, the organiser can read and remove private wishes even after claim on new trees. On a group tree, the organiser can review wishes and everyone with the group link can read included wishes when the tree opens. Group trees can open immediately or on Christmas Day. Approval is optional.
 
 The browser holds the secret after `#`. The server stores a lookup hash and encrypted key material. Names, group titles, ornaments, times and posted thank-yous remain readable. Keep full links private and avoid shorteners that store the destination. Older trees can contain unencrypted text. Back up your database before upgrading.
 
@@ -128,9 +136,9 @@ npm ci
 npm run dev
 ```
 
-Open [the local site](http://127.0.0.1:7897/). Use **Try a sample** to unwrap a complete tree. For a group tree, add the first wish and open the invitation in a different browser profile. For a personal tree, the recipient link stays locked until Christmas in the selected time zone. Local links only work on your machine. Use invented wishes while testing.
+Open [the local site](http://127.0.0.1:7897/). Use **Try a sample** to unwrap a complete tree. For a group tree, add the first wish and open the invitation in a different browser profile. Both tree types open immediately by default. Choose Christmas Day to schedule a surprise. Local links only work on your machine. Use invented wishes while testing.
 
-The build creates a single HTML page. The Worker handles sharing, storage and the Christmas lock, so serve it with the included local server. Restart the dev command after changing browser code.
+The build creates an HTML page and three share previews. The Worker handles sharing, storage and the Christmas lock, so serve it with the included local server. Restart the dev command after changing browser code.
 
 ## Make a different tree
 
@@ -162,9 +170,9 @@ Analytics is disabled in a fresh installation. The only enabled browser origin i
 
 To use your own Google Analytics property, set the origin in `web/counts.mjs` to match your HTTPS site, rebuild, and set the Worker secret `GLOBE_GA4` to your measurement ID and API secret separated by a colon. Keep the secret out of Git, browser code and configuration files. Review the notice and consent settings for your audience before enabling collection. The example counts actions by default on the configured origin, respects browser privacy signals and offers an opt-out in Help and Privacy. Only daily totals are forwarded, grouped by Malaysia time.
 
-## Privacy and limits in v18
+## Privacy and limits in v27
 
-Treat complete organiser, recipient, invitation, edit and recovery links as private. The recipient link goes to the first person who claims it after the server unlocks the tree. Anyone holding that link could be first. The organiser can review and remove wishes until claim. Private wishes stay hidden from other contributors. A wish shared with everyone can be read by holders of the invitation once available. Approval is optional. Edits to approved words need fresh approval while review is on.
+Treat complete organiser, recipient, invitation, edit and recovery links as private. The recipient link goes to the first person who claims it after the server unlocks the tree. Anyone holding that link could be first. The organiser can review and remove wishes even after claim on new trees. Private wishes stay hidden from other contributors. A wish shared with everyone can be read by holders of the invitation once available. Approval is optional. Edits to approved words need fresh approval while review is on.
 
 The browser encrypts new wishes before submission. Names, other metadata, posted thank-yous and problem reports remain readable to the operator. The software also supports older, unencrypted trees. The server enforces the opening date. Someone with both the complete recipient link and the encrypted data could read wishes early. Modified browser code could capture keys or words.
 

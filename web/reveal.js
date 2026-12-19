@@ -172,8 +172,6 @@ export function wrap(name,reduce,onOpen,initial,onGesture,group){
  area.dataset.fold=segmentAxis()||foldAxis(first,measure());unwrap(v)}
  addEventListener('globehinge',nativeAngle)
  update(0)
- // Already on the inner display. Play the same timeline without a hinge round trip.
- if(!native&&!compact&&first.known)follow(1,segmentAxis()||(first.flip?'flip':'book'))
  if(native)window.armGlobe?.()
  return ()=>{if(!done)restore();done=true;cancelAnimationFrame(playing);delete main.dataset.busy;detach()}
 }

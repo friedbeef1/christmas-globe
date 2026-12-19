@@ -29,7 +29,7 @@ const executablePath=process.env.CHROME_BIN
   await p.tap('#forAll')
   assert(!await p.isVisible('#inviteFirst'))
   assert(!await p.isVisible('#name'))
-  assert.equal(await p.inputValue('#groupMode'),'christmas')
+  assert.equal(await p.inputValue('#groupMode'),'now')
   await p.tap('#forOne')
   assert.equal(await p.inputValue('#name'),'June')
   await p.tap('#home');await p.waitForSelector('#startTree')
@@ -99,7 +99,7 @@ const executablePath=process.env.CHROME_BIN
   await unwrapSteps(p);await p.waitForSelector('#wrap',{state:'hidden'});await p.tap('#album')
   await p.tap('[data-index="0"]');assert.equal(await p.innerText('.letter'),original)
   await p.tap('#sendOwn');await p.fill('#sender','Jamie');await p.fill('#name','Rae')
-  await p.waitForSelector('#make:enabled');await shot('personal-setup')
+  await p.selectOption('#groupMode','christmas');await p.waitForSelector('#make:enabled');await shot('personal-setup')
   await p.tap('#make');await p.waitForSelector('#author')
   manager=p.url().split('#')[1]
   managerKey=await p.evaluate(()=>WishLock.parts(location.hash.slice(1))[0])

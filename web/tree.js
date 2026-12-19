@@ -47,7 +47,7 @@ export function bindTree(v,key,api){
    // Only designs and opt-in messages, never a role record or draft.
    const {name,group,zone,when,immediate}=v
    const list=v.canShare?(after=>api('sharedList',{key,after})):null
-   reveal({name,group,zone,when,immediate},data,first,load,trigger,list,()=>api('view',{key}))
+   reveal({name,group,zone,when,immediate:immediate||v.now>=when},data,first,load,trigger,list,()=>api('view',{key}))
   }finally{trigger.removeAttribute('aria-busy')}
  })
 }

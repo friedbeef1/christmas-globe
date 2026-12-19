@@ -3,12 +3,15 @@ import {DurableObject} from 'cloudflare:workers'
 import {inbox,validReport} from './reports.mjs'
 import {storage} from './service.mjs'
 import globe from './public/index.html'
+import previews from './public/previews.mjs'
+import preview from './previews.cjs'
+const defaultMeta=preview.meta('globe')
 const headers={
  'Cache-Control':'no-store, private','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
  'Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 }
 const json=(value,status=200,more={})=>Response.json(value,{status,headers:{...headers,...more}})
-const denied=()=>json({error:'Please use the Christmas Globe website.'},403)
+const denied=()=>json({error:'Please use the Little Lights website.'},403)
 export class ChristmasGifts extends DurableObject {
  constructor(ctx,env){super(ctx,env);this.opts={requireEncryption:true}}
  get reports(){return this.incoming??=inbox(this.ctx.storage)}
@@ -31,8 +34,17 @@ async function handler(request,env,ctx){
  const local=u.hostname==='127.0.0.1'&&!env.REVISION
  if(!local&&u.origin!==env.SITE_ORIGIN)return denied()
  if(method==='GET'&&u.pathname==='/version')return json({revision:env.REVISION||'local'})
- if((method==='GET'||method==='HEAD')&&u.pathname==='/')
-  return new Response(method==='HEAD'?null:globe,{headers:{...headers,'Content-Type':'text/html;charset=utf-8','X-Christmas-Revision':env.REVISION||'local'}})
+ if(method==='GET'||method==='HEAD'){
+  const art=u.pathname.match(/^\/share\/(globe|invite|open)-[12]\.jpg$/)
+  if(art)return new Response(method==='HEAD'?null:Uint8Array.from(atob(previews[art[1]]),c=>c.charCodeAt(0)),{
+   headers:{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=604800','X-Content-Type-Options':'nosniff'}})
+  if(u.pathname==='/'){
+   const kind=u.searchParams.has('invite')?'invite':u.searchParams.has('open')?'open':'globe'
+   const html=kind==='globe'?globe:globe.replace(defaultMeta,()=>preview.meta(kind))
+   const body=html.replaceAll('https://christmas.anyinkling.com/share/',u.origin+'/share/')
+   return new Response(method==='HEAD'?null:body,{headers:{...headers,'Content-Type':'text/html;charset=utf-8','X-Christmas-Revision':env.REVISION||'local'}})
+  }
+ }
  if(u.pathname.startsWith('/api/count/')){
   if(!await allowed(request,u))return denied()
   if(!local&&configured(env.GLOBE_GA4)){
@@ -44,7 +56,7 @@ async function handler(request,env,ctx){
   }
   return new Response(null,{status:204,headers})
  }
- const op=u.pathname.match(/^\/api\/(report|report-status|view|claim|thanks|tree|sharedList|signers|review|requireApproval|approvalSummary|disableApproval|approve|moderate|schedule|gather|resolve|create|add|update|withdraw|destroy)$/)?.[1]
+ const op=u.pathname.match(/^\/api\/(report|report-status|view|claim|thanks|tree|sharedList|signers|review|requireApproval|approvalSummary|disableApproval|approve|moderate|schedule|release|gather|resolve|create|add|update|withdraw|destroy)$/)?.[1]
  if(!op)return json({error:'Page unavailable.'},404)
  if(method!=='POST'||request.headers.get('origin')!==u.origin||request.headers.get('content-type')!=='application/json')return denied()
  if(!request.body||Number(request.headers.get('content-length'))>16384)return json({error:'This entry is too large. Please send only your name, ornament and wish.'},413)

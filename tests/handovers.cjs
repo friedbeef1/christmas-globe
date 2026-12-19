@@ -26,7 +26,10 @@ const shot=async (p,id)=>{
    if(!u.pathname.startsWith('/api/'))return r.fulfill({status:404})
    const op=u.pathname.slice(5)
    if(fail===op){fail=null;return r.abort()}
-   try{let json=call(op,r.request().postDataJSON());if(drop===op){drop=null;return r.abort()}return r.fulfill({json})}
+   // Exercise the pre-v25 signing cutoff and final review state on the older fixture.
+   const payload=r.request().postDataJSON()
+   if(op==='create'&&payload.group==='Class of 96')delete payload.opening
+   try{let json=call(op,payload);if(drop===op){drop=null;return r.abort()}return r.fulfill({json})}
    catch(e){return r.fulfill({status:e.status||500,json:{error:e.message}})}
   })
   return p
@@ -40,16 +43,51 @@ const shot=async (p,id)=>{
  }
  const hit=async(p,id,target,label)=>{await tap(p,'#'+id);if(label)await snap(p,label,target);else if(target)await show(p,target)}
  const start=async link=>{let p=await page();await p.goto(link);return p}
+ const copy=async p=>{await tap(p,'#copyMessage');let href=await p.evaluate(()=>window.copied.split('\n').at(-1));await tap(p,'#cancelShare');return href}
+ const solo=await start(url)
+ await tap(solo,'#startTree');await solo.fill('#sender','Jo');await solo.fill('#name','Sam')
+ await solo.selectOption('#groupMode','christmas')
+ await hit(solo,'make','#author')
+ const saveSolo=async words=>{
+  await solo.fill('#text',words)
+  await hit(solo,'review','#submitNote');await hit(solo,'submitNote','#editWish')
+  assert.equal(await text(solo,'.excerpt'),words)
+ }
+ await saveSolo('Thank you for making tea.')
+ await shot(solo,'solo-saved')
+ const soloUrl=solo.url()
+ await hit(solo,'anotherWish','#previousWish')
+ assert.equal(await solo.inputValue('#author'),'Jo')
+ assert.equal(await solo.inputValue('#text'),'')
+ assert(!await solo.isChecked('input[value=cocoa]'))
+ await hit(solo,'previousWish','#anotherWish')
+ await hit(solo,'anotherWish','#previousWish')
+ await solo.check('input[value=bell]')
+ await saveSolo('Thank you for calling.')
+ await tap(solo,'#earlier summary');await hit(solo,'saved0','#editWish')
+ await solo.locator('.excerpt').filter({hasText:'Thank you for making tea.'}).waitFor()
+ await hit(solo,'editWish','#text');await saveSolo('Thank you for making tea every morning.')
+ await tap(solo,'#earlier summary');await hit(solo,'saved0','#editWish')
+ await solo.locator('.excerpt').filter({hasText:'Thank you for calling.'}).waitFor()
+ await solo.reload();await hit(solo,'anotherWish','#author')
+ assert.equal(await solo.inputValue('#author'),'Jo')
+ await saveSolo('Thank you for listening.')
+ assert.equal(solo.url(),soloUrl)
+ await solo.reload();await show(solo,'#anotherWish')
+ assert.match(await text(solo,'#portal'),/3 signed wishes/)
+ await hit(solo,'giftMessage','#copyMessage')
+ const soloGift=await copy(solo)
+ await solo.close()
+ console.log('PASS solo tree, cancel, three ornaments, separate edits, reload and no invitations')
  const p=await start(url);await snap(p,'home','#startTree')
  await tap(p,'#startTree');await p.fill('#sender','James');await p.fill('#name','June')
- await p.selectOption('#zone',zone);await p.fill('#group','Class of 96')
+ await p.selectOption('#groupMode','christmas');await p.selectOption('#zone',zone);await p.fill('#group','Class of 96')
  await snap(p,'setup','#make:enabled')
  await hit(p,'inviteFirst','#copyOwner','private')
  const owner=p.url()
  await hit(p,'copyOwner','#continueGift','copied')
  await hit(p,'continueGift','#inviteMessage','empty')
  await hit(p,'inviteMessage','#whatsapp','invite')
- const copy=async p=>{await tap(p,'#copyMessage');let href=await p.evaluate(()=>window.copied.split('\n').at(-1));await tap(p,'#cancelShare');return href}
  const join=await copy(p)
  const w=await start(join);await snap(w,'write','#author')
  await w.fill('#author','Mei');await w.check('input[value=cabin]');await w.fill('#text','You saved me a seat on my first day. I still remember how much that meant.')
@@ -112,6 +150,20 @@ await hit(p,'requireApproval','#enableApproval');await hit(p,'enableApproval','#
 await hit(p,'backHub','#signers.primary')
 await f.selectOption('#visibility','private');await hit(f,'review','#submitNote')
 day=Date.UTC(2026,11,24,16)
+const recipient=await start(soloGift)
+await hit(recipient,'claimGift','#unwrapGift');await hit(recipient,'unwrapGift','#unseal')
+await unwrapSteps(recipient)
+await hit(recipient,'album','.row')
+assert.equal(await recipient.locator('.row').count(),3)
+const received=new Set()
+for(let i=0;i<3;i++){
+ await tap(recipient,'[data-index="'+i+'"]');await show(recipient,'#backList')
+ received.add(await text(recipient,'.letter'))
+ await hit(recipient,'backList','.row')
+}
+assert.deepEqual(received,new Set(['Thank you for making tea every morning.','Thank you for calling.','Thank you for listening.']))
+await recipient.close()
+console.log('PASS recipient opens all three distinct wishes from the same person after Christmas unlock')
 await hit(f,'submitNote','#err:not(:empty)','late');await hit(f,'change','#review')
 await tap(f,'#review');assert.equal(await f.evaluate(()=>window.copied),'Preserved draft')
 await a.bringToFront();await a.evaluate(()=>window.dispatchEvent(new Event('focus')))

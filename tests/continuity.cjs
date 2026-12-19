@@ -41,7 +41,7 @@ const executablePath=process.env.CHROME_BIN
   }
   assert.deepEqual(failures,[]);console.log('PASS home actions reachable across eight screen sizes')
   await p.setViewportSize({width:390,height:844});await tap('#startTree')
-  await p.fill('#sender','James');await p.fill('#name','June');await p.selectOption('#zone','Asia/Kuala_Lumpur')
+  await p.fill('#sender','James');await p.fill('#name','June');await p.selectOption('#groupMode','christmas');await p.selectOption('#zone','Asia/Kuala_Lumpur')
   await p.fill('#group','Class of 96')
   const inbox=await p.evaluate(async()=>{
    const id=crypto.randomUUID()
@@ -108,7 +108,7 @@ const executablePath=process.env.CHROME_BIN
   await tap('#setupAgain');await show('#name');assert.equal(await p.inputValue('#group'),'Class of 96');assert.equal(await p.inputValue('#sender'),'James')
   assert.equal(await p.inputValue('#name'),'June');assert.equal(await p.inputValue('#zone'),'Asia/Kuala_Lumpur')
   await tap('#help');assert.equal(await p.isChecked('#shake'),false);await tap('.close')
-  await tap('#inviteFirst');await show('#copyOwner');owner=p.url()
+  await p.selectOption('#groupMode','christmas');await tap('#inviteFirst');await show('#copyOwner');owner=p.url()
   ownerKey=await p.evaluate(()=>WishLock.parts(location.hash.slice(1))[0])
   const count=()=>p.evaluate(async()=>{const r=await fetch('/api/view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:WishLock.parts(location.hash.slice(1))[0]})});return (await r.json()).count})
   await tap('#skipOwner');await tap('#more');await tap('#practice');await tap('#setupAgain');await show('#inviteMessage')
@@ -147,7 +147,7 @@ const executablePath=process.env.CHROME_BIN
    await tap('#previewShare')
    const preview=await opened;await preview.waitForSelector(view,{timeout:6000})
    assert((await preview.innerText('#portal')).includes('Class of 96'))
-   assert(preview.url().startsWith(base+'#')&&preview.url()!==owner)
+   assert(preview.url().startsWith(base+(button==='#giftMessage'?'?open#':'?invite#'))&&preview.url()!==owner)
    assert.equal(await preview.evaluate(()=>window.opener),null)
    await preview.close();await show('#giftMessage')
    assert.equal(p.url(),owner)

@@ -6,19 +6,19 @@ const $=id=>document.getElementById(id)
 export function groupPrivacy(v){
  const timing=v.sealed?' from '+esc(date(v)):v.approvalRequired?' once included':' now'
  return `<div class="wishPrivacyNotes">
- <small id="groupNote">Anyone with the tree link can read your name and wish${timing}.${v.approvalRequired?' Approval is on. Pending wishes stay hidden while it’s on.':''}</small>
+ <small id="groupNote">Anyone with the tree link can read your name and wish${timing}.${v.sealed?' The organiser can open the tree early.':''}${v.approvalRequired?' Approval is on. Pending wishes stay hidden while it’s on.':''}</small>
+ <small class="privacyLine">Your device encrypts your words. The service can see your name and ornament. <a href="/#privacy" target="_blank" rel="noopener noreferrer">How privacy works</a></small>
  <details class="sourceInfo"><summary>Who can read my wish?</summary>
- <ul><li>Anyone can forward this link.</li><li>The organiser can read and remove wishes at any time, including before Christmas.</li>
+ <ul><li>Anyone can forward this link. The organiser can open the tree early.</li><li>The organiser can read and remove wishes at any time, including before Christmas.</li>
  <li>Only you can edit your wish. Edits need fresh approval if review is on.</li>
  <li>Your device encrypts your words. The database alone can’t unlock them.</li></ul>
- <a href="/#privacy" target="_blank" rel="noopener noreferrer">How we protect your wishes</a></details></div>`
+ </details></div>`
 }
 export async function groupPage(v,join,{api,go,edits,write,forget},saved){
  const closed=wishesClosed(v), mine=edits(join)
  const waiting=saved?.approvalRequired&&!saved.approved
  const prompt=v.sealed?'Wishes open on '+date(v)+'.':'Anyone with this link can read the wishes now.'
  const state=closed?(v.gathering==='paused'?'Signing is paused.':'Signing has closed.'):v.approvalRequired?'The organiser reviews new wishes.':''
- const invitation={...v,join}
  form(v.name,`<p class="groupStatus">${esc(prompt)} ${esc(state)}</p>
  ${saved?'<div class="groupReceipt">'+bauble(saved.ornament,true)+'<p>'+(waiting?'Your wish is waiting for review.':'Your wish is on the tree.')+'</p></div>':''}
  <div class="groupActions">${primary('inviteMessage',closed?'Share the tree':'Invite more friends','chat')}
@@ -27,7 +27,7 @@ export async function groupPage(v,join,{api,go,edits,write,forget},saved){
  ${closed?'':btn('join',mine.length?'Leave another wish':'Leave a wish')}
  ${mine.map((_,i)=>btn('mine'+i,(closed?'View':'Edit')+' my wish'+(mine.length>1?' '+(mine.length-i):''))).join('')}
  ${btn('sendGroup','Send your own tree')}`,'Our group tree','','hero')
- action('inviteMessage',()=>share(invitation,true))
+ action('inviteMessage',async()=>share({...await api('view',{key:join}),join},true))
  if(v.sealed)action('remind',()=>offerReminder(v,join))
  action('sendGroup',()=>go('create'))
  const compose=async edit=>{

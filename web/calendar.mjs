@@ -14,7 +14,7 @@ const stamp=time=>new Date(time).toISOString().replace(/[-:]/g,'').replace(/\.\d
 export function calendarEvent(v,named,url,uid){
  const owner=v.role==='owner',start=christmasMorning(v.when,v.zone)
  const title=v.community?(named?'Open '+v.name+'’s Christmas tree':'Open our Christmas tree'):owner?(named?'Share '+v.name+'’s Christmas wishes':'Share Christmas wishes'):'Open your Christmas wishes'
- const task=v.community?'Read our group’s wishes together.':owner?'Share the tree or let them know their wishes are ready to read.':'Your Christmas Globe is ready to open.'
+ const task=v.community?'Read our group’s wishes together.':owner?'Share the tree or let them know their wishes are ready to read.':'Your tree is ready to open in Little Lights.'
  const backup=owner?'Use the private organiser link you saved.':'Use the link in your original message.'
  const details=[task,url?'Open in the browser where you set this reminder:\n'+url:'',backup].filter(Boolean).join('\n\n')
  return {uid,title,start,end:start+15*60000,zone:v.zone,url,details}
@@ -39,7 +39,7 @@ function fold(line){
  return result
 }
 export function calendarFile(e){
- return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Any Inkling//Christmas Globe//EN',
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Any Inkling//Little Lights//EN',
   'BEGIN:VEVENT','UID:'+e.uid+'@christmas.anyinkling.com','DTSTAMP:'+stamp(Date.now()),
   'DTSTART:'+stamp(e.start),'DTEND:'+stamp(e.end),'TRANSP:TRANSPARENT','CLASS:PRIVATE',
   'SUMMARY:'+text(e.title),'DESCRIPTION:'+text(e.details),...(e.url?['URL:'+e.url]:[]),

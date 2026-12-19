@@ -7,7 +7,7 @@ import {bauble,design} from './baubles.js'
 import {groupLine,yearOf,share} from './cards.js'
 import {capacity,fill,label} from './wishes.cjs'
 import {detector,twist,gravity} from './snow.cjs'
-import {titleForTree,route,site,native,go,esc,creatorCredit,sourceLink,usageControl,bindUsage} from './portal.js'
+import {titleForTree,route,site,native,go,esc,creatorCredit,purpose,sourceLink,usageControl,bindUsage} from './portal.js'
 import {wrap} from './reveal.js'
 import {identify,measure} from './cover.cjs'
 import {build} from './world.js'
@@ -715,16 +715,16 @@ function keep(){
  $('makeAnother').onclick=sendOwn
 }
 function help(){
- const title=native?esc(window.globeBuild||'Christmas Globe QA'): 'Christmas Globe · Web · 191226 v18'
- const version=native?esc(window.globeVersion||'Android'): 'Build 2026121918'
- const about='<div class="eyebrow">Help and settings</div><h2 id="heading" style="font-size:26px">'+title+'</h2><small>'+version+'</small><small class="creatorCredit">'+creatorCredit+'</small><div class="actions"><button class="primary" id="problem">Report a problem</button></div>'
+ const title=native?esc(window.globeBuild||'Little Lights QA'): 'Little Lights · Web · 191226 v27'
+ const version=native?esc(window.globeVersion||'Android'): 'Build 2026121927'
+ const about='<div class="eyebrow">Help and settings</div><h2 id="heading" style="font-size:26px">'+title+'</h2><small>'+version+'</small><small class="creatorCredit">'+creatorCredit+'</small><div class="actions"><button class="primary" id="problem">Report a problem</button></div><p><strong>'+purpose+'</strong></p><small>Someone may still remember a kindness you’ve forgotten. Little Lights gives us a little nudge to tell each other what stayed with us.</small>'
  const credit='<section class="musicCredit"><strong>Christmas lo-fi</strong><small>Tap the music note to pause, keep playing when locked, or return to normal. Background playback depends on your browser.</small><small>Created with Google Flow Music · Loops all three</small>'+songs.map(([title],i)=>'<button type="button" data-track="'+i+'" aria-label="Play '+title+'">'+title+'</button>').join('')+'</section>'
  const wrapping=!$('wrap').hidden
  const onCover=$('wrap').classList.contains('coverSequence')&&wrapping
  const intro=gift?.community?'Use More to invite friends or manage your own wishes. Anyone with the group link can read included wishes once open. The organiser can always review and remove them.':onCover?'Tap the tag or follow each arrow to undo the bow, pull the ribbon right and slide the last band up. Then unfold your phone to open the box. If you unfold early, the wrapping comes off automatically.':preview?'Undo the bow, pull the ribbon and flip the lid. Turn the tree and tap a glowing ornament. Glowing ornaments open shared wishes. Private wishes stay sealed. Go back to pick up where you left off.':$('portal').hidden?'Tap the tag for each step, or undo the bow to the left, pull the ribbon right and flip the lid up. Drag in any direction to look around. Spread two fingers to zoom in, pinch to pull back or tap Reset view. Tap a glowing ornament to open a wish. Snow falls automatically. Spin the tree faster for a bigger flurry. Flick up, shake gently or tap the snowflake. Glowing ornaments have unread notes. Try the cover sequence under Simulate Fold. Remove both ribbons and the bow, then slide to unfold.':'Choose Send a tree, then Someone special or A group. On a personal tree, one recipient unwraps the wishes on 25 December. On a group tree, anyone with the invitation can read included wishes when it opens. Share each link only with its intended readers. Keep organiser and edit links private.'
 
  const extras=wrapping?'<div class="actions">'+(site&&!preview?'<button class="secondary" id="newGift">Send your own tree</button>':'')+(onCover?'':'<button class="secondary" id="simulate">Simulate Fold</button>')+'</div>':''
-modal('help',about+(site?usageControl('usageCounts')+'<div class="wishPrivacy"><strong>Who can read private wishes?</strong><small>On personal trees, you can read your own wish. The sender (tree organiser) can read or remove wishes until the recipient claims the tree. The recipient can then read all included wishes.</small><small>Your device encrypts your words. Even the app creator can’t read them from the database alone.</small></div><p><a href="/#privacy" target="_blank" rel="noopener noreferrer">How we protect your wishes · Privacy policy</a></p><details class="sourceInfo"><summary>Open source on GitHub · MIT</summary>'+sourceLink+'</details>':'')+(gift?.practice?'<div class="actions"><button id="practiceReturn" class="primary">Back to practice</button></div>':'')+extras+(unwrapped?'<small class="signal">'+motionHint()+'</small>':'')+credit+'<p>'+intro+'</p>'+($('portal').hidden?'<div class="actions">'+(unwrapped?'<button id="replay" class="primary">Wrap it again</button>':'')+recoveryControls()+'</div>':'')+'<hr><label><input type="checkbox" id="less">Reduce motion</label>'+
+modal('help',about+(site?usageControl('usageCounts')+'<div class="wishPrivacy"><strong>Who can read private wishes?</strong><small>On personal trees, you can read your own wish. The sender (tree organiser) can read or remove wishes, even after opening on new trees. The recipient can then read all included wishes.</small><small>Your device encrypts your words. Even the app creator can’t read them from the database alone.</small></div><p><a href="https://friedbeef1.github.io/christmas-globe/" target="_blank" rel="noopener noreferrer">Guide and privacy table</a> · <a href="/#privacy" target="_blank" rel="noopener noreferrer">How we protect your wishes · Privacy policy</a></p><details class="sourceInfo"><summary>Open source on GitHub · MIT</summary>'+sourceLink+'</details>':'')+(gift?.practice?'<div class="actions"><button id="practiceReturn" class="primary">Back to practice</button></div>':'')+extras+(unwrapped?'<small class="signal">'+motionHint()+'</small>':'')+credit+'<p>'+intro+'</p>'+($('portal').hidden?'<div class="actions">'+(unwrapped?'<button id="replay" class="primary">Wrap it again</button>':'')+recoveryControls()+'</div>':'')+'<hr><label><input type="checkbox" id="less">Reduce motion</label>'+
 (available()?'<button id="sensors" class="secondary">'+(motionOn?'Turn off tilt and shake':'Enable tilt and shake')+'</button><small id="sensorinfo">Tilt your phone to move the globe or shake it for snow. Dragging works without sensors.</small><label><input id="shake" type="checkbox">Shake to report a problem</label><small>On the open globe, shaking stirs the snow. You can always report a problem here.</small>':'')+
 '<div class="actions"><button class="secondary" id="restart">Reset opened notes</button></div><small>Progress stays in this browser when local storage is available.</small>')
 if(site)bindUsage('usageCounts')
@@ -764,7 +764,7 @@ $('help').onclick=help
 function report(){
  if(site)return openReport({modal,help,toast,fromHelp:mode==='help'})
  const fromHelp=mode==='help'
- modal('report','<h2 id="heading">Report a problem</h2><label for="details">What happened?</label><textarea id="details" rows="5" placeholder="Please leave out personal details."></textarea><p>Offline copy. Open Christmas Globe on the web to send your report.</p><div class="actions"><button id="cancel" class="secondary">Cancel</button><button id="save" class="primary" disabled>Copy text</button></div>')
+ modal('report','<h2 id="heading">Report a problem</h2><label for="details">What happened?</label><textarea id="details" rows="5" placeholder="Please leave out personal details."></textarea><p>Offline copy. Open Little Lights on the web to send your report.</p><div class="actions"><button id="cancel" class="secondary">Cancel</button><button id="save" class="primary" disabled>Copy text</button></div>')
  $('details').oninput=()=>$('save').disabled=!$('details').value.trim()
  $('cancel').onclick=()=>fromHelp?help():dlg.close()
  $('save').onclick=()=>{$('details').select();if(document.execCommand('copy')){dlg.close();toast('Text copied. Nothing was sent.')}}
@@ -775,7 +775,7 @@ window.addEventListener('hashchange',()=>location.reload())
 window.closeGlobePanel=()=>{if(dlg.open){dlg.close();return true}return false}
 if(site){
  const brand=document.querySelector('.brand')
- const home=document.createElement('a');home.href='/';home.className='brand';home.setAttribute('aria-label','Christmas Globe home');home.append(...brand.childNodes);brand.replaceWith(home)
+ const home=document.createElement('a');home.href='/';home.className='brand';home.setAttribute('aria-label','Little Lights home');home.append(...brand.childNodes);brand.replaceWith(home)
 }
 // Preview read state is independent of the recipient’s unopened ornaments.
 useGiftReveal((info,data,first,load,trigger,list,readMine,actions)=>{

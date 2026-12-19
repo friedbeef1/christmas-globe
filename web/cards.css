@@ -1,4 +1,4 @@
-/* Christmas Globe · R2 stationery */
+/* Little Lights · R2 stationery */
 main:has(#portal.cards:not([hidden])){background:#091d32 url("SKY_URL") center/cover}
 main:has(#portal.cards:not([hidden])) :is(#land,#flakes){display:none}
 #cardStars{display:none;position:absolute;inset:0;pointer-events:none}
@@ -253,7 +253,9 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
  .previewing #exitPreview{padding:0 6px;left:5px}
  .previewing header{right:6px}
 }
-#content:has(#stayTree) .bauble{display:block;margin:18px auto;width:88px}
+#content:has(#stayTree) .row{justify-content:center;overflow-wrap:anywhere}
+#content:has(#stayTree) .row img.bauble{width:48px;margin:0}
+#content:has(#stayTree) > .bauble{display:block;margin:18px auto;width:88px}
 #content .sealedStar{font-size:42px;color:#b27c20;margin:12px auto}
 #content:has(#stayTree) p{max-width:31ch;margin:15px auto 20px}
 @media(max-width:380px){.previewing .tools{gap:4px}.previewing #album{max-width:146px;font-size:13px}}
@@ -340,3 +342,6 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
  margin:0;padding:7px 8px;gap:7px;font:650 15px/1.25 Sans;text-wrap:balance
 }
 #portal.cards .groupActions svg{width:19px;height:19px;flex-shrink:0}
+
+.linkInfo summary{cursor:pointer;text-align:center;padding:12px 0;font:550 14px/1.4 Sans;color:#154f46}
+.linkInfo small{display:block;text-align:left}

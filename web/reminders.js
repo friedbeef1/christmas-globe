@@ -84,10 +84,10 @@ export function offerReminder(v,route){
   file.onclick=()=>{
    const blob=new Blob([calendarFile(make())],{type:'text/calendar;charset=utf-8'})
    const a=document.createElement('a')
-   a.href=URL.createObjectURL(blob);a.download='Christmas Globe.ics'
+   a.href=URL.createObjectURL(blob);a.download='Little Lights.ics'
    document.body.append(a);a.click();a.remove()
    setTimeout(()=>URL.revokeObjectURL(a.href),60000)
-   next('Open Christmas Globe.ics in your calendar, check the alert and tap Save.')
+   next('Open Little Lights.ics in your calendar, check the alert and tap Save.')
   }
   google.disabled=file.disabled=false
  })

@@ -1,64 +1,64 @@
 // Writing cues stay in the browser. The wish contains only the writer’s own words.
 const questions={
  cocoa:[
-  'What little moment together still makes you smile?',
-  'What would you love to catch up on over a warm drink with {name}?',
-  'When did an ordinary day with {name} turn into a favourite memory?'
+  'What little moment together are you still grateful for?',
+  'When did {name} make time for you on a busy day?',
+  'What everyday kindness from {name} would you miss if it stopped?'
  ],
  tree:[
-  'Which tradition would you love to keep sharing with {name}?',
-  'What little ritual makes you think of {name}?',
-  'Which Christmas together would you love to relive?'
+  'Which tradition are you grateful {name} kept alive?',
+  'What does {name} do each Christmas that makes you feel at home?',
+  'What work behind the scenes do you want to thank {name} for?'
  ],
  star:[
-  'What do you hope comes true for {name} next year?',
-  'When did you see {name} do something brave?',
-  'What dream would you love to help {name} pursue?'
+  'When did {name} believe in you before you believed in yourself?',
+  'What did you dare to try because {name} cheered you on?',
+  'Which small win did {name} make feel worth celebrating?'
  ],
  cabin:[
   'When did {name} make you feel like you belonged?',
-  'Which place always reminds you of {name}?',
-  'What do you remember about the first time {name} welcomed you?'
+  'What did {name} do to make your first visit easier?',
+  'When did {name} save you a seat, literally or otherwise?'
  ],
  mitten:[
-  'When did {name} look out for you?',
+  'When did {name} notice you needed help before you asked?',
   'What small favour meant more than {name} knew?',
-  'How did {name} make a hard day easier?'
+  'What did {name} take off your plate when you were overwhelmed?'
  ],
  snow:[
-  'What’s something only {name} would do?',
-  'Which little habit of {name} makes you smile?',
-  'What surprised you most as you got to know {name}?'
+  'What little detail did {name} remember that made you feel seen?',
+  'Which thoughtful habit of theirs are you thankful for?',
+  'When did {name} make you feel appreciated just as you are?'
  ],
  bell:[
   'What’s something you’ve always wanted to thank {name} for?',
   'Which kindness from {name} have you passed on?',
-  'What did {name} do this year that deserves a cheer?'
+  'When did {name} speak up for you? What did that mean to you?'
  ],
  parcel:[
-  'What would you love to make time for with {name}?',
-  'If you had a free afternoon together, where would you go?',
-  'How could you make Christmas a little easier for {name}?'
+  'What did {name} give you that couldn’t be wrapped?',
+  'Which afternoon together are you especially thankful for?',
+  'When did {name} give up time to help you do something you cared about?'
  ],
  moon:[
-  'Which late-night conversation with {name} do you remember?',
-  'When was it enough just to sit together in silence?',
-  'What would you tell {name} on a long walk tonight?'
+  'Which late-night conversation helped you feel less alone?',
+  'When were you grateful that {name} just sat with you?',
+  'What did {name} listen to without trying to fix it?'
  ],
  cookie:[
-  'What still makes you both laugh?',
-  'What snack brings back a memory of {name}?',
-  'When did something go hilariously wrong together?'
+  'When did {name} make you laugh just when you needed it?',
+  'What meal or treat made you feel cared for?',
+  'Which shared joke are you grateful still makes you both laugh?'
  ],
  candle:[
-  'What did {name} say that stayed with you?',
-  'When did {name} help you believe in yourself?',
-  'What did you learn from watching {name} help someone else?'
+  'What words from {name} still help you through a hard day?',
+  'What did {name} teach you that you still use?',
+  'What kindness did you learn by watching {name}?'
  ],
  heart:[
-  'What do you love about having {name} in your life?',
-  'When did you first know you could count on {name}?',
-  'What do you miss most when you’re apart?'
+  'What are you most grateful for about having {name} in your life?',
+  'When did {name} show you that you could count on them?',
+  'What little thing does {name} do that makes you feel loved?'
  ]
 }
 export function wishIdea(id,name,index){

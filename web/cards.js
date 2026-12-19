@@ -8,6 +8,7 @@ export function openWhatsApp(text,action){
  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer')
 }
 export const base=location.origin+'/#'
+export const invitationLink=join=>location.origin+'/?invite#'+join
 export const art=id=>`<img class="art" data-art="${id}" alt="" src="${ILLUSTRATIONS[id]}">`
 export const btn=(id,label,cls='quiet',glyph='')=>`<button class="${cls}" id="${id}">${glyph?icon(glyph):''}<span>${esc(label)}</span></button>`
 export const primary=(id,label,glyph)=>btn(id,label,'primary',glyph)
@@ -20,7 +21,7 @@ export function action(id,fn){
   finally{b.disabled=false}
  }
 }
-export function form(title,body,tag='Christmas Globe',image='',cls=''){
+export function form(title,body,tag='Little Lights',image='',cls=''){
  const el=$('portal')
  el.hidden=false
  el.className='cards '+cls
@@ -32,7 +33,7 @@ export function form(title,body,tag='Christmas Globe',image='',cls=''){
 export const zoneName=v=>v.zone.split('/').at(-1).replaceAll('_',' ')
 export const yearOf=v=>Number.isFinite(v.when)?Number(new Intl.DateTimeFormat('en-US',{timeZone:v.zone,year:'numeric'}).format(v.when)):undefined
 export const groupLine=v=>v?.group?'<div class="groupName" dir="auto">'+esc(v.group)+'</div>':''
-export const wishesClosed=v=>v.community?v.gathering!=='open':v.immediate?v.claimed:v.now>=v.when
+export const wishesClosed=v=>v.community?v.gathering!=='open':v.immediate?v.claimed:!v.ongoing&&v.now>=v.when
 export const date=v=>'25 Dec '+yearOf(v)+' at midnight in '+zoneName(v)
 export function read(k){try{return sessionStorage.getItem('globe-'+k)}catch{return null}}
 export function remember(k,v){
@@ -67,12 +68,27 @@ export function openSheet(returnTo){
  pendingRestore=restoreFocus
  sheet.addEventListener('close',restoreFocus)
 }
-// Build only from the public dedication and the signing link. A contributor
-// is never speaking on behalf of the organiser.
-export function friendInvitation({name,group,immediate,when,zone},join){
- const timing=immediate?'This test tree closes when '+name+' claims the tree.':
-  'Please sign by the end of 24 Dec '+yearOf({when,zone})+', '+zoneName({zone})+' time.'
- return (group?group+'\n\n':'')+'I’ve added a wish to '+name+'’s Christmas tree. Will you hang one too? 🎄\n'+timing+'\n\n'+base+join
+function reassurance(v){
+ return (v.pub?'🔒 Encrypted wishes. ':'')+'No sign-up. No downloads.'
+}
+export function linkInfo(v){
+ const why=v.pub?'The extra letters and numbers after # carry a key for this tree. It gives you access without signing in. Your browser keeps that part out of the request when it loads the page.':'The part after # gives access to this tree without an account.'
+ return '<details class="linkInfo"><summary>Why is the link so long?</summary><small>'+why+' Keep the link intact when you share it.</small></details>'
+}
+function invitationTiming(v){
+ if(v.immediate)return 'This test tree closes when '+v.name+' claims the tree.'
+ if(!v.ongoing)return 'Please sign by the end of 24 Dec '+yearOf(v)+', '+zoneName(v)+' time.'
+ return v.now>=v.when?v.name+' can open the tree now.':v.name+' can open the tree at midnight on 25 Dec '+yearOf(v)+', '+zoneName(v)+' time, unless it opens early.'
+}
+function approvalLine(v){
+ return v.approvalRequired?'\nOnly approved wishes appear on the tree.':''
+}
+function groupMessage(v){
+ const invite=wishesClosed(v)?'Come see our Christmas tree 🎄':'Hang an ornament and tell someone in our group why you’re grateful for them 🎄'
+ return invite+'\nAnyone with this link can read included wishes '+(v.sealed?'from '+date(v)+', unless the organiser opens it early.':'now.')+approvalLine(v)
+}
+export function friendInvitation(v,join){
+ return (v.group?v.group+'\n\n':'')+'I’ve added a wish to '+v.name+'’s Christmas tree. Will you hang one too? 🎄\n'+invitationTiming(v)+approvalLine(v)+'\n\n'+reassurance(v)+'\n'+invitationLink(join)
 }
 export function share(v,invite,trigger='passLink'){
  const spread=!v
@@ -82,27 +98,29 @@ export function share(v,invite,trigger='passLink'){
  const greeting=!included?'Sending you warm Christmas wishes and a little Christmas magic.':
   included===1?'There’s a Christmas wish for you inside this snow globe.':
   'We’ve tucked our Christmas wishes for you inside this snow globe.'
- const lines=v?.community?((wishesClosed(v)?'Come see our Christmas tree 🎄':'Hang a wish on our Christmas tree 🎄')+' Anyone with this link can read the wishes'+(v.sealed?' from '+date(v):' now')+'.'):spread?'Try this 🎄 Make a Christmas tree for someone and get your friends to add wishes too.':invite?
-  v.immediate?'Help me surprise '+v.name+'! Pick an ornament and sign a wish on this test tree. It can be opened right away, so please sign before '+v.name+' claims it.':
-  'I’m collecting Christmas wishes for '+v.name+'. Pick an ornament and sign a wish for their tree by the end of 24 Dec'+(practice?'':' '+yearOf(v))+', '+zoneName(v)+' time.':
-  'Merry Christmas, '+v.name+'!\n'+greeting+'\n'+(practice||opened?'You can open it now.':'It opens at midnight on 25 Dec '+yearOf(v)+', '+zoneName(v)+' time.')
+ const lines=spread?'Try this 🎄 Make a Christmas tree for someone and get your friends to add wishes too.':v.community?groupMessage(v):invite?
+  'I’m collecting Christmas wishes for '+v.name+'. Pick an ornament and sign a wish about something you’re grateful for. 🎄\n'+invitationTiming(v)+approvalLine(v):
+  'Merry Christmas, '+v.name+'! 🎄\n'+greeting+'\n'+(practice||opened?'You can open it now.'+(included?' Tap a glowing ornament to read a wish.':''):'It opens at midnight on 25 Dec '+yearOf(v)+', '+zoneName(v)+' time.')+approvalLine(v)
  const sign=spread?'':(invite?'':'With love, ')+(v.sender||'your friend')
  // Forward only the site invitation. Gift, organiser and edit links stay separate.
- const link=spread?base+'create':base+(invite?v.join:v.gift)
- const text=spread?lines+'\n\n'+link:(v.group?v.group+'\n\n':'')+lines+'\n\n'+sign+'\n\n'+link
+ const link=spread?base+'create':!invite?location.origin+'/?open#'+v.gift:
+  v.community&&wishesClosed(v)?base+v.join:invitationLink(v.join)
+ const text=spread?lines+'\n\n'+link:(v.group?v.group+'\n\n':'')+lines+'\n\n'+sign+'\n\n'+reassurance(v)+'\n'+link
  const dlg=$('sheet')
  const hint=practice?'Practice only. Nothing will be sent.':local?
   'Preview only. Opens '+(spread?'a new tree':invite?'the wish form':'the wishes')+' on this Mac. Nothing will be sent.':
   'Choose '+(spread||invite?'a chat':v.name+'’s chat')+' in WhatsApp. You can edit the message before sending.'
  const label=local?(spread?'Preview new tree':invite?'Preview invitation':'Preview wishes'):'Open WhatsApp'
- $('content').innerHTML=`<div class="eyebrow">${spread?'Christmas Globe':invite?'For friends':'For '+esc(v.name)}</div>
- ${art(spread?'tree':invite?'letter':'parcel')}<h2 id="heading">${spread?'Share Christmas Globe':invite?'Invite friends':'Ready for '+esc(v.name)}</h2>
+ $('content').innerHTML=`<div class="eyebrow">${spread?'Little Lights':invite?'For friends':'For '+esc(v.name)}</div>
+ ${art(spread?'tree':invite?'letter':'parcel')}<h2 id="heading">${spread?'Share Little Lights':invite?'Invite friends':'Ready for '+esc(v.name)}</h2>
  <div id="draft">${groupLine(v)}<span style="white-space:pre-line">${esc(lines)}</span><div class="sign">${esc(sign)}</div>
+ ${spread||practice?"":"<small>"+reassurance(v)+"</small>"}
  ${practice?'':`<small>${icon('link')}${spread?'Opens a new tree. Your tree and wishes stay private.':(invite?'Invitation':'Private tree')+' link included'}</small>`}</div>
- ${!spread&&!invite&&!practice&&v.approvalRequired&&v.canReview?'<small>'+v.approvedCount+' approved · '+(v.count-v.approvedCount)+' pending. Only approved wishes will be included. Claiming closes review.</small>':''}
+ ${!spread&&!invite&&!practice&&v.approvalRequired&&v.canReview?'<small>'+v.approvedCount+' approved · '+(v.count-v.approvedCount)+' pending. Only approved wishes will be included. '+(v.ongoing?'Edits need fresh approval.':'Claiming closes review.')+'</small>':''}
  ${!spread&&!invite&&!practice&&!included?'<small>No wishes yet. Without a wish, '+esc(v.name)+' will see a greeting only.</small>':''}
  <div class="send">${!spread&&!invite&&!practice?'<small>Send only to '+esc(v.name)+'. The first person to claim the tree can read the wishes.</small>':''}<small>${esc(hint)}</small><div id="copyStatus" role="status"></div>
  ${practice?'':primary(local?'previewShare':'whatsapp',label,local?'arrow':'chat')+btn('copyMessage',spread?'Copy message':invite?'Copy invitation':'Copy message')}
+ ${spread||practice?'':linkInfo(v)}
  </div>${btn('cancelShare','Back','quiet','back')}`
  openSheet(spread?trigger:invite?'inviteMessage':$('giftMessage')?'giftMessage':'more')
  $('cancelShare').onclick=()=>dlg.close()

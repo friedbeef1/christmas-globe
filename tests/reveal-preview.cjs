@@ -26,9 +26,9 @@ const base='https://globe.example/',errors=[]
  if(!process.env.FOLD_ONLY){
  const p=await page(390,844)
  await p.goto(base);await p.waitForSelector('#sample')
- assert.equal(await p.title(),'Christmas Globe')
+ assert.equal(await p.title(),'Little Lights')
  await p.tap('#sample');await p.waitForSelector('#unseal')
- assert.equal(await p.title(),'Random Family in Springfield · Christmas Globe')
+ assert.equal(await p.title(),'Random Family in Springfield · Little Lights')
  assert.equal(await p.innerText('#who'),'Homer')
  assert.equal(await p.innerText('#wrap .groupName'),'Random Family in Springfield')
  for(const [width,height] of [[320,568],[360,360],[390,844]]){

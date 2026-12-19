@@ -27,6 +27,12 @@ const executablePath=process.env.CHROME_BIN
    assert(body.startsWith('v1.')&&!body.includes(text))
    assert(await page.evaluate(t=>![localStorage,sessionStorage].some(s=>JSON.stringify(s).includes(t))&&document.querySelector('#portal').scrollWidth<=innerWidth+1,text))
    if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/policy-'+width+'.png'})
+   const checker=page.locator('a[href="https://github.com/friedbeef1/christmas-globe-privacy"]')
+   assert(await checker.isVisible())
+   assert.equal(await checker.getAttribute('rel'),'noopener noreferrer')
+   await page.fill('#exampleWish','Changed sample')
+   assert.equal(await page.textContent('#plain'),'')
+   assert.equal(await page.textContent('#cipher'),'')
    assert.equal(sent,0)
    await page.close()
   }

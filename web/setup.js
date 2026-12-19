@@ -13,11 +13,11 @@ export function create({api,go,key,practiceData,beginPractice},resume=false,pers
  <label ${personal?'hidden':''}><span id="groupLabel">Group name (optional)</span><input id="group" dir="auto" maxlength="24" autocomplete="off" placeholder="e.g. Our Little Circle, Family" aria-describedby="groupHelp"></label>
  <small id="groupHelp" ${personal?'hidden':''}>Up to 24 characters. This appears on the globe and in messages. You can’t change it later.</small>
  <div hidden class="err" id="groupError">Enter your group’s name.</div>
- <label hidden id="timing">When can everyone read the wishes?<select id="groupMode"><option value="now">Open now</option><option value="christmas" selected>Open on Christmas Day</option></select></label>
+ <label id="timing"><span id="timingLabel">When can they open the tree?</span><select id="groupMode"><option value="now" selected>Open immediately</option><option value="christmas">Open on Christmas Day</option></select></label>
  <label id="zoneField"><span id="zoneLabel">Their time zone</span><select id="zone">${zones.map(z=>'<option value="'+esc(z)+'">'+esc(z.replaceAll('_',' '))+'</option>').join('')}</select></label>
  <p id="dateLabel" aria-live="polite"></p>
  ${local?'<small>Local preview. Use sample names.</small>':''}
-  ${personal?'':'<small id="personalReview">You can read and remove wishes until the tree is claimed. Friends see this before signing.</small><small id="confirmGroup"></small>'}
+  ${personal?'':'<small id="personalReview">You can review and remove wishes even after opening. Friends see this before signing.</small><small id="confirmGroup"></small>'}
  ${primary('make','Create a tree')}
  ${personal?'':btn('inviteFirst','Invite friends first')}
  ${btn('practice',old?'Resume practice':'Try a practice tree')}
@@ -39,7 +39,7 @@ export function create({api,go,key,practiceData,beginPractice},resume=false,pers
   $('inviteFirst').hidden=all
   $('personalReview').hidden=all
   $('confirmGroup').hidden=all
-  $('timing').hidden=!all
+  $('timingLabel').textContent=all?'When can everyone read the wishes?':'When can they open the tree?'
   $('groupLabel').textContent=all?'Group name':'Group name (optional)'
   $('zoneLabel').textContent=all?'Group time zone':'Their time zone'
   $('groupHelp').textContent=all?'This name goes on your tree’s plaque. You can remove wishes at any time.':'Up to 24 characters. This appears on the globe and in messages. You can’t change it later.'
@@ -48,8 +48,8 @@ export function create({api,go,key,practiceData,beginPractice},resume=false,pers
  if(!personal){
   $('forAll').onclick=()=>audience(true)
   $('forOne').onclick=()=>audience(false)
-  $('groupMode').onchange=schedule
  }
+ $('groupMode').onchange=schedule
  const blank=()=>!['name','sender','group'].some(id=>$(id).value.trim())
  const make=$('make')
  const controls=['sender','name','group','zone','practice','home','groupMode',...(personal?[]:['forOne','forAll','inviteFirst'])]
@@ -71,7 +71,7 @@ export function create({api,go,key,practiceData,beginPractice},resume=false,pers
    $(id).setAttribute('aria-invalid',invalid.includes(id))
   }
   if(invalid.length){$(invalid[0]).focus();return}
-  return {...(together?{community:$('groupMode').value}:{}),name:$(together?'group':'name').value.trim(),sender:$('sender').value.trim(),group:$('group').value.trim(),zone:$('zone').value,expected}
+  return {...(together?{community:$('groupMode').value}:{opening:$('groupMode').value}),name:$(together?'group':'name').value.trim(),sender:$('sender').value.trim(),group:$('group').value.trim(),zone:$('zone').value,expected}
  }
  for(const id of [...fields,'group'])$(id).oninput=()=>{$(id+'Error').hidden=true;$(id).removeAttribute('aria-invalid')}
  action('practice',()=>{
@@ -82,7 +82,7 @@ export function create({api,go,key,practiceData,beginPractice},resume=false,pers
  action('home',()=>personal&&history.state?.fromGift?history.back():go(''))
  async function schedule(){
   const current=++request
-  const live=together&&$('groupMode').value==='now'
+  const live=$('groupMode').value==='now'
   $('zoneField').hidden=live
   $('practice').hidden=personal||together
   make.textContent='Create tree & write my wish'
@@ -94,7 +94,8 @@ export function create({api,go,key,practiceData,beginPractice},resume=false,pers
    expected=v.when
    const year=yearOf({...v,when:v.now})
    $('dateLabel').textContent=(yearOf(v)>year?'This tree opens next Christmas. ':'Opens ')+date(v)+'.'
-   if(together)$('dateLabel').textContent='Anyone with the link can read names and wishes '+(live?'as they arrive.':'from '+date(v)+'. Until then, only ornaments show.')+' The link can be forwarded.'
+   if(live)$('dateLabel').textContent='They can open it as soon as you share it. Friends can keep adding wishes.'
+   if(together)$('dateLabel').textContent='Anyone with the link can read names and wishes '+(live?'as they arrive.':'from '+date(v)+'. Until then, only ornaments show.')+(live?'':' You can open it early.')+' The link can be forwarded.'
    make.disabled=false
    if(!personal)$('inviteFirst').disabled=false
   }catch(e){if(current===request&&make.isConnected){$('dateLabel').innerHTML=btn('retry','Check the date again');$('retry').onclick=schedule}}
@@ -145,6 +146,7 @@ export function create({api,go,key,practiceData,beginPractice},resume=false,pers
  if(!personal)action('inviteFirst',()=>begin(true))
  const pending=JSON.parse(read(pendingKey)||'null')
  if(pending&&!resume){
+  $('groupMode').value=pending.opening||pending.community||'christmas'
   for(const id of [...fields,'group','zone'])$(id).value=pending[id]??''
   $('issue').textContent='Your last request was interrupted. Try again with the same details to recover your tree.'
  }

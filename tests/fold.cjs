@@ -33,6 +33,11 @@ const html=fs.readFileSync(process.env.PREVIEW_HTML||'public/index.html'),errors
   })
   return p
  }
+ async function staysWrapped(p){
+  await p.waitForTimeout(2400)
+  assert(await p.isVisible('#unseal[data-step="0"]'),'inner screen must wait for the first pull')
+  assert.equal(await p.innerText('#unseal'),'← Undo the bow')
+ }
  async function check(p,axis){
   await p.waitForSelector('#album')
   const frames=await p.evaluate(()=>framesSeen)
@@ -55,14 +60,13 @@ const html=fs.readFileSync(process.env.PREVIEW_HTML||'public/index.html'),errors
  try{
   for(const [width,height,model] of [[360,880,'SM-F741B'],[690,768,'SM-F956B'],[360,880,''],[390,844,'']]){
    const phone=await open(width,height,false,model)
-   if(model){
-    await check(phone,model==='SM-F741B'?'flip':'book')
-    await phone.close();continue
-   }
+   if(model)await staysWrapped(phone)
    assert.equal(await phone.innerText('#unseal'),'← Undo the bow','already open or ambiguous '+width+'×'+height)
    await unwrapSteps(phone);await phone.waitForSelector('#album')
    await phone.tap('#help');await phone.tap('#replay');await phone.waitForSelector('#unseal')
+   if(model)await staysWrapped(phone)
    assert.equal(await phone.innerText('#unseal'),'← Undo the bow','replay')
+   await unwrapSteps(phone);await phone.waitForSelector('#album')
    await phone.close()
   }
   console.log('PASS already open Flip, Fold, ambiguous tall screen and regular phone with replay')
@@ -89,7 +93,7 @@ const html=fs.readFileSync(process.env.PREVIEW_HTML||'public/index.html'),errors
   assert(await book.isVisible('#unseal'),'rotation keeps gift wrapped')
   await book.setViewportSize({width:690,height:768});await check(book,'book')
   await book.tap('#help');await book.tap('#replay');await book.waitForSelector('#unseal')
-  await book.waitForSelector('#album')
+  await staysWrapped(book);await unwrapSteps(book);await book.waitForSelector('#album')
   await book.close()
   const flip=await open(360,340,false,'SM-F741B')
   await stripCover(flip)
