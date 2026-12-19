@@ -6,27 +6,97 @@ Created by James Yeang · An Any Inkling project
 
 Someone may still remember a kindness you’ve forgotten. Christmas Globe gives us a little nudge to tell each other what stayed with us.
 
-Each ornament holds one thank-you. A prompt helps you remember a kindness. The words are yours.
+[Try the sample](https://christmas.anyinkling.com/#demo) · [Send a tree](https://christmas.anyinkling.com/) · [Run it locally](#run-it-locally)
 
-[Why we made Christmas Globe · Sharing guide and privacy table](https://friedbeef1.github.io/christmas-globe/)
+<p align="center">
+  <img src="docs/wrapped.jpg" width="31%" alt="The wrapped sample tree with a handwritten tag for Homer">
+  <img src="docs/globe.jpg" width="31%" alt="Unwrapped snow globe with glowing ornaments on the tree">
+  <img src="docs/wish.jpg" width="31%" alt="A heart ornament opens to reveal Marge’s thank-you">
+</p>
 
-On the live website you can send a tree now or save it for Christmas Day. The published source below is a separate edition. Check its release label before comparing behaviour.
+> “On my first day, you saved me a seat. I didn’t know anyone. Thank you for making room for me.”
 
-[Try the sample](https://christmas.anyinkling.com/#demo) · [How privacy works](https://christmas.anyinkling.com/#privacy) · [MIT licence](LICENSE)
+## Why a tree?
+
+Each ornament holds one thank-you. Open them one at a time and linger over the words.
+
+- **A gentle start.** Each ornament suggests a question. Try another without losing a word you’ve written.
+- **One wish is enough.** We hide small totals so a single note feels like a whole Christmas present.
+- **Your own words.** The organiser can remove a hurtful wish, but only the writer’s edit link can change it.
+- **Your timing.** Send it while the memory is fresh, or gather friends for a Christmas surprise.
+
+## Sending a tree
+
+On [Christmas Globe · Web · 191226 v26](https://christmas.anyinkling.com/), no one needs an account.
+
+1. **Choose the audience.** Thank one person with as many ornaments as you like, or name a group tree and hang the first wish.
+2. **Choose the moment.** Trees open immediately by default. Christmas Day trees unlock at midnight on 25 December in the chosen time zone. Sharing early keeps the date. Confirming **Open early instead** unlocks every existing link permanently.
+3. **Share the right link.** Keep the organiser link private. Invite friends with the invitation. Send the recipient link privately to one person. For a group, everyone uses the group invitation.
+4. **Check the chat.** WhatsApp opens a draft for you to send. A calendar reminder only reminds you.
+
+## Who can read my wish?
+
+Personal wishes start private from other contributors. Group wishes are always shared with the group once open. Anyone can forward a link.
+
+| Reader | Personal · private | Personal · shared | Group |
+| --- | --- | --- | --- |
+| Writer | Own wish | Own wish | Own wish |
+| Organiser | Any time | Any time | Any time |
+| Recipient | After claim | After claim | No single recipient |
+| Anyone with the invitation | No | Right away | Once open |
+| Operator with only the database | No | No | No |
+| Visitor without a link | No | No | No |
+
+These rules cover new trees on the live site since Web 191226 v25. If approval is on, only the writer and organiser can read pending wishes. Anyone holding multiple links has the access each grants.
+
+New personal trees keep accepting wishes and edits after opening. Reopen the tree to see updates. Group organisers can pause, resume or permanently close signing. Scheduled groups can see ornaments while the words stay sealed.
+
+## Help
+
+<details><summary>Why are the links long? Can I recover a lost link?</summary>
+<p>We want you to be able to send a personal note without asking someone for an email address. That makes the link itself important to keep safe.</p><p>The characters after # carry access information, including key material on encrypted trees. Your browser leaves that part out of the page request. Copy the complete link and keep it out of public posts, support tickets and link shorteners. Your chat app receives the link you choose to share.</p>
+<p>There is no email lookup or identity check. The first person to claim a personal tree gets recipient access. Even the organiser could claim it first. If already claimed, use the original browser or your private recovery link. Save it somewhere safe. If you lose access to both, support cannot restore it. Before claim the organiser can resend the recipient link.</p></details>
+
+<details><summary>Can the organiser change my words?</summary>
+<p>Your name belongs with your own words. The organiser can keep hurtful messages off the tree without rewriting anything you said.</p><p>Only a holder of the writer’s private edit link can change a wish. Organisers can read and remove wishes, including private ones, and see who signed. Review stays available after opening on new trees. Keep your edit link to revise or withdraw your wish. People may already have saved a copy.</p>
+<p>Approval starts off to avoid unnecessary work. In More → Tree settings, turn on wish approval to check every version. Previously unapproved wishes will be hidden. Edits need fresh approval. Check the pending count on your tree, as there are no review alerts. Switching approval off includes pending wishes immediately. Removal cannot recall copies.</p></details>
+
+<details><summary>Why are some ornaments dim or missing?</summary>
+<p>Glowing ornaments help you find unread wishes. A private ornament can appear dim to friends without revealing its message. Tap the tree to discover a readable wish, drag to turn it or pinch to zoom. The tree shows up to 16 ornaments to keep them easy to tap. Use the wishes list for more.</p>
+<p>We hide small recipient totals so a tree with one thoughtful note feels complete. Above ten, the total celebrates everyone who joined. The organiser can still check the signed list and count. A count of wishes can include several from the same person.</p></details>
+
+<details><summary>How do I unwrap it, hear music or shake the snow?</summary>
+<p>Unwrapping gives the reader a moment to slow down before the first wish. The snow and music are optional.</p><p>Follow the gift tag one step at a time. On supported foldables, unfolding from the cover can complete the reveal. If you start on the inside or choose Wrap again there, the paper waits for your touch. If music is silent, tap the page and check the music control. Browsers can block autoplay. Shake and tilt need sensor support and sometimes permission. Dragging works without sensors.</p></details>
+
+<details><summary>What if the reminder or share button doesn’t work?</summary>
+<p>Copy the message and paste it into the intended chat. If the calendar opens without an event, try the calendar file and check the date and alert before saving. A calendar shortcut may require the original browser. Keep your organiser link separately. Recipients can send a thank-you through WhatsApp or post one shared reply. Reach out directly for individual replies.</p></details>
+
+<details><summary>What does the website store?</summary>
+<p>For new trees, your browser encrypts the words before upload. The database alone lacks the decryption keys. Names, tree titles, categories, ornaments, timing and shared thank-yous are readable. Anyone with the right private links, compromised devices or changed website code could gain access. Encryption cannot stop readers saving copies.</p>
+<p>Older trees may have different rules. Some store readable text or photos. Older personal trees can close signing at opening and review at claim. Opening one early can therefore end signing immediately. Check the notice on the tree. Starting a separate group never publishes personal wishes. Practice stays in your tab.</p>
+<p>Trees remain until deleted by their organiser. Deletion cannot erase prior copies or instantly clear backups. Anonymous daily totals can be switched off in Help. See the <a href="https://christmas.anyinkling.com/#privacy">privacy policy and local encryption demo</a> for details. Compare the release shown in Help with the <a href="https://github.com/friedbeef1/christmas-globe-privacy">published verifier</a>. A different release is unverified. Never submit a private link for checking.</p></details>
+
+<details><summary>How do I report a problem?</summary>
+<p>Open the question mark in Christmas Globe and choose Report a problem. Describe the action and what happened. Include the version from Help and your browser. Leave out names, links, messages and keys. Reports go to the private support inbox only when you send them. Reports older than 30 days are cleared daily. GitHub issues are public.</p></details>
+
+[Standalone guide](https://friedbeef1.github.io/christmas-globe/) · [Privacy and encryption demo](https://christmas.anyinkling.com/#privacy)
+
+## Source edition and licence
+
+**This checkout and the verifier cover Web 191226 v18.** The screenshots and guide above show the live v26 website. The older source has different opening and review rules. Its checksums will not match v26.
 
 **Make it your own.** You can use, change, host and sell this edition under the [MIT licence](LICENSE). Include the copyright and permission notice with all copies or substantial portions of the software. We welcome a link to [the original project](https://github.com/friedbeef1/christmas-globe), but MIT does not require a visible credit or a backlink.
 
 Versions published through [Web v13](https://github.com/friedbeef1/christmas-globe/blob/162a216/LICENSE) keep their original 0BSD terms. Third-party licences remain unchanged. See [Notices](NOTICE.md).
 
-## Check the public website
+## Verify a matching v18 release
 
 **Christmas Globe · Web · Source · 191226 v1** includes the browser sources for **Christmas Globe · Web · 191226 v18**. The [independent verification instructions](https://github.com/friedbeef1/christmas-globe-privacy) include checksums, a local file checker and a dependency-free command. Never give a verifier your private link.
 
-To reproduce the whole public HTML page from this checkout, use LF line endings and Node.js 22.13 or newer. Run these commands in a clean copy.
+Use LF line endings and Node.js 22.13 or newer. Place a saved v18 response in a clean checkout as `public-response.html`.
 
 ```sh
 npm ci --ignore-scripts
-curl -fsS https://christmas.anyinkling.com/ -o public-response.html
 node build.cjs --verify public-response.html
 ```
 
@@ -34,7 +104,7 @@ The audit build checks the entire downloaded response against the pinned SHA-256
 
 The ordinary build uses locally generated piano music, a self-hosting label, a reserved analytics origin and operator-specific wording. The self-hosted Worker has its own configuration, storage names and analytics settings. A successful page comparison cannot attest to server operations or guarantee what another visitor received. A changed client could capture words and keys.
 
-## What's included
+## What's included in v18
 
 Choose a personal tree or a group tree. On a personal tree, the organiser can read and remove private wishes before claim. On a group tree, the organiser can review wishes and everyone with the group link can read included wishes when the tree opens. Group trees can open immediately or on Christmas Day. Approval is optional.
 
@@ -85,7 +155,7 @@ Analytics is disabled in a fresh installation. The only enabled browser origin i
 
 To use your own Google Analytics property, set the origin in `web/counts.mjs` to match your HTTPS site, rebuild, and set the Worker secret `GLOBE_GA4` to your measurement ID and API secret separated by a colon. Keep the secret out of Git, browser code and configuration files. Review the notice and consent settings for your audience before enabling collection. The example counts actions by default on the configured origin, respects browser privacy signals and offers an opt-out in Help and Privacy. Only daily totals are forwarded, grouped by Malaysia time.
 
-## Privacy and limits
+## Privacy and limits in v18
 
 Treat complete organiser, recipient, invitation, edit and recovery links as private. The recipient link goes to the first person who claims it after the server unlocks the tree. Anyone holding that link could be first. The organiser can review and remove wishes until claim. Private wishes stay hidden from other contributors. A wish shared with everyone can be read by holders of the invitation once available. Approval is optional. Edits to approved words need fresh approval while review is on.
 
