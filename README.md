@@ -66,9 +66,6 @@ New personal trees keep accepting wishes and edits after opening. Reopen the tre
 
 ## FAQ
 
-<details><summary>Is this related to The Simpsons?</summary>
-<p>I have no idea what you're talking about. This is just a random family from Springfield :)</p></details>
-
 <details><summary>Why are the links long? Can I recover a lost link?</summary>
 <p>We want you to be able to send a personal note without asking someone for an email address. That makes the link itself important to keep safe.</p><p>The characters after # carry access information, including key material on encrypted trees. Your browser leaves that part out of the page request. Copy the complete link and keep it out of public posts, support tickets and link shorteners. Your chat app receives the link you choose to share.</p>
 <p>There is no email lookup or identity check. The first person to claim a personal tree gets recipient access. Even the organiser could claim it first. If already claimed, use the original browser or your private recovery link. Save it somewhere safe. If you lose access to both, support cannot restore it. Before claim the organiser can resend the recipient link.</p></details>
@@ -94,6 +91,9 @@ New personal trees keep accepting wishes and edits after opening. Reopen the tre
 
 <details><summary>How do I report a problem?</summary>
 <p>Open the question mark in Little Lights and choose Report a problem. Describe the action and what happened. Include the version from Help and your browser. Leave out names, links, messages and keys. Reports go to the private support inbox only when you send them. Reports older than 30 days are cleared daily. GitHub issues are public.</p></details>
+
+<details><summary>Is the demo related to The Simpsons?</summary>
+<p>I have no idea what you're talking about. This is just a random family from Springfield :)</p></details>
 
 [Standalone guide](https://friedbeef1.github.io/christmas-globe/) · [Privacy and encryption demo](https://christmas.anyinkling.com/#privacy)
 
