@@ -6,7 +6,7 @@ Created by James Yeang · An Any Inkling project
 
 Someone may still remember a kindness you’ve forgotten. Christmas Globe gives us a little nudge to tell each other what stayed with us.
 
-[Try the sample](https://christmas.anyinkling.com/#demo) · [Send a tree](https://christmas.anyinkling.com/) · [Run it locally](#run-it-locally)
+[Try the sample](https://christmas.anyinkling.com/#demo) · [Send a tree](https://christmas.anyinkling.com/) · [FAQ](#faq) · [Run it locally](#run-it-locally)
 
 <p align="center">
   <img src="docs/wrapped.jpg" width="31%" alt="The wrapped sample tree with a handwritten tag for Homer">
@@ -31,12 +31,14 @@ On [Christmas Globe · Web · 191226 v26](https://christmas.anyinkling.com/), no
 
 1. **Choose the audience.** Thank one person with as many ornaments as you like, or name a group tree and hang the first wish.
 2. **Choose the moment.** Trees open immediately by default. Christmas Day trees unlock at midnight on 25 December in the chosen time zone. Sharing early keeps the date. Confirming **Open early instead** unlocks every existing link permanently.
-3. **Share the right link.** Keep the organiser link private. Invite friends with the invitation. Send the recipient link privately to one person. For a group, everyone uses the group invitation.
+3. **Share the right link.** Keep the organiser link private. It controls review, removal and deletion. Use the invitation to gather friends without spoiling the surprise. Send the recipient link privately to one person. For a group, everyone uses the group invitation.
 4. **Check the chat.** WhatsApp opens a draft for you to send. A calendar reminder only reminds you.
 
 ## Who can read my wish?
 
-Personal wishes start private from other contributors. Group wishes are always shared with the group once open. Anyone can forward a link.
+**Personal trees.** Wishes start private from other contributors. The organiser can review them. Choose **Everyone with the invitation** to share your words and signed name with other contributors, even before Christmas.
+
+**Group trees.** Everyone with the group link can read included wishes once the tree opens. There’s no private option. Anyone can forward a link, so choose a personal tree for a private note.
 
 | Reader | Personal · private | Personal · shared | Group |
 | --- | --- | --- | --- |
@@ -51,7 +53,12 @@ These rules cover new trees on the live site since Web 191226 v25. If approval i
 
 New personal trees keep accepting wishes and edits after opening. Reopen the tree to see updates. Group organisers can pause, resume or permanently close signing. Scheduled groups can see ornaments while the words stay sealed.
 
-## Help
+<a id="help"></a>
+
+## FAQ
+
+<details><summary>Is this related to The Simpsons?</summary>
+<p>I have no idea what you're talking about. This is just a random family from Springfield :)</p></details>
 
 <details><summary>Why are the links long? Can I recover a lost link?</summary>
 <p>We want you to be able to send a personal note without asking someone for an email address. That makes the link itself important to keep safe.</p><p>The characters after # carry access information, including key material on encrypted trees. Your browser leaves that part out of the page request. Copy the complete link and keep it out of public posts, support tickets and link shorteners. Your chat app receives the link you choose to share.</p>
