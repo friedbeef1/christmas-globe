@@ -27,7 +27,7 @@ Each light on the tree is a kindness someone remembers. Each ornament holds one 
 
 ## Sending a tree
 
-On [Little Lights · Web · 191226 v27](https://christmas.anyinkling.com/), no one needs an account.
+On [Little Lights](https://christmas.anyinkling.com/), no one needs an account.
 
 1. **Choose the audience.** Thank one person with as many ornaments as you like, or name a group tree and hang the first wish.
 2. **Choose the moment.** Trees open immediately by default. Christmas Day trees unlock at midnight on 25 December in the chosen time zone. Sharing early keeps the date. Confirming **Open early instead** unlocks every existing link permanently.
@@ -41,6 +41,18 @@ On [Little Lights · Web · 191226 v27](https://christmas.anyinkling.com/), no o
   <img src="assets/design/share-invite.jpg" width="48%" alt="Invite a friend to write">
   <img src="assets/design/share-open.jpg" width="48%" alt="Send the wrapped tree">
 </p>
+</details>
+
+### Three optional wishes
+
+**Preview only.** One thank-you is enough to start a tree. Three optional wishes add warmth without making it look as though more people signed.
+
+Only the organiser sees <strong>Include 3 wishes from Little Lights</strong> when creating a personal or group tree. It starts on. Turn it off to skip all three, or choose <strong>Preview or personalise</strong> to rewrite, clear or restore each one.
+
+Unchanged wishes are credited to Little Lights and excluded from the signed count. Rewriting one signs it with the organiser’s name. The new words are private on a personal tree. On a group tree, anyone with the group link can read included wishes once the tree opens.
+
+<details><summary>See the organiser’s setup and a tree with all three originals</summary>
+<p><img src="docs/personalise.png" width="40%" alt="Sam rewrites one wish and keeps the other two credited to Little Lights"> <img src="docs/default-wishes.png" width="40%" alt="A separate example with Sam’s signed wish and all three original Little Lights wishes"></p>
 </details>
 
 ## Who can read my wish?
@@ -69,6 +81,9 @@ New personal trees keep accepting wishes and edits after opening. Reopen the tre
 <details><summary>Why are the links long? Can I recover a lost link?</summary>
 <p>We want you to be able to send a personal note without asking someone for an email address. That makes the link itself important to keep safe.</p><p>The characters after # carry access information, including key material on encrypted trees. Your browser leaves that part out of the page request. Copy the complete link and keep it out of public posts, support tickets and link shorteners. Your chat app receives the link you choose to share.</p>
 <p>There is no email lookup or identity check. The first person to claim a personal tree gets recipient access. Even the organiser could claim it first. If already claimed, use the original browser or your private recovery link. Save it somewhere safe. If you lose access to both, support cannot restore it. Before claim the organiser can resend the recipient link.</p></details>
+
+<details><summary>Who can change the three starter wishes? (Preview)</summary>
+<p>Only the organiser, when creating the tree. Friends can add their own wishes. Neither friends nor recipients can change the starter wishes.</p></details>
 
 <details><summary>Can the organiser change my words?</summary>
 <p>Your name belongs with your own words. The organiser can keep hurtful messages off the tree without rewriting anything you said.</p><p>Only a holder of the writer’s private edit link can change a wish. Organisers can read and remove wishes, including private ones, and see who signed. Review stays available after opening on new trees. Keep your edit link to revise or withdraw your wish. People may already have saved a copy.</p>
