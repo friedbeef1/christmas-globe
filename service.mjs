@@ -3,6 +3,10 @@ import {design} from './web/ornaments.mjs'
 import crypto from 'node:crypto'
 function fail(code,message){throw Object.assign(new Error(message),{status:code})}
 function clean(s,max){if(typeof s!=='string'||!s.trim()||s.length>max)fail(400,'Please check the length of your entry.');return s.trim()}
+function groupName(value){
+ if(typeof value!=='string'||value.length>24||/[\r\n]/.test(value))fail(400,'Use up to 24 characters for the group name.')
+ return value.trim()
+}
 function digest(key){return crypto.createHash('sha256').update('recipient:'+key).digest('hex')}
 function key(){return crypto.randomBytes(24).toString('hex')}
 function christmas(zone,now){
@@ -32,6 +36,7 @@ function christmas(zone,now){
 export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
  sql.exec(`CREATE TABLE IF NOT EXISTS gifts(owner TEXT PRIMARY KEY,invite TEXT UNIQUE,gift TEXT UNIQUE,uid TEXT,name TEXT,opens INTEGER,zone TEXT,sender TEXT NOT NULL DEFAULT '');
  CREATE TABLE IF NOT EXISTS tree_links(owner TEXT NOT NULL REFERENCES gifts(owner) ON DELETE CASCADE,role TEXT NOT NULL,lookup TEXT PRIMARY KEY,box TEXT NOT NULL,UNIQUE(owner,role));
+ CREATE TABLE IF NOT EXISTS tree_lights(owner TEXT PRIMARY KEY REFERENCES gifts(owner) ON DELETE CASCADE,mask INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS group_trees(owner TEXT PRIMARY KEY REFERENCES gifts(owner) ON DELETE CASCADE, mode TEXT NOT NULL, gathering TEXT NOT NULL DEFAULT 'open');
  CREATE TABLE IF NOT EXISTS personal_opening(owner TEXT PRIMARY KEY REFERENCES gifts(owner) ON DELETE CASCADE,mode TEXT NOT NULL,released INTEGER);
  CREATE TABLE IF NOT EXISTS moderated_gifts(owner TEXT PRIMARY KEY REFERENCES gifts(owner) ON DELETE CASCADE);
@@ -59,6 +64,7 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
   all:(...a)=>sql.exec(query,...a).toArray(),
   run:(...a)=>sql.exec(query,...a)
  })
+ const lightMask=owner=>stmt('SELECT mask FROM tree_lights WHERE owner=?').get(owner)?.mask||0
  const opening=owner=>stmt('SELECT mode,released FROM personal_opening WHERE owner=?').get(owner)
  const community=owner=>stmt('SELECT mode,gathering FROM group_trees WHERE owner=?').get(owner)
  const allowsReview=owner=>!!stmt('SELECT 1 FROM moderated_gifts WHERE owner=?').get(owner)
@@ -89,11 +95,17 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
   try{crypto.ECDH.convertKey(Buffer.from(b.pub,'base64url'),'prime256v1')}catch{fail(400,'Invalid tree key.')}
  }
  const name=clean(b.name,36),sender=clean(b.sender,36)
- if(b.group!==undefined&&(typeof b.group!=='string'||b.group.length>24||/[\r\n]/.test(b.group)))fail(400,'Use up to 24 characters for the group name.')
- const group=b.group?.trim()||''
+ const group=groupName(b.group===undefined?'':b.group)
  const mode=b.community
  if(b.opening!==undefined&&(!['now','christmas'].includes(b.opening)||mode||immediate||!encrypted||!b.links||!b.shareProof||b.moderated!==true))missing()
  if(mode!==undefined&&(!['now','christmas'].includes(mode)||immediate||!group||name!==group||!encrypted||!b.links||!b.shareProof||b.moderated!==true))fail(400,'Check the group name and opening time.')
+ const mask=b.lights??0, starters=b.starters??[]
+ if(!Number.isInteger(mask)||mask<0||mask>7||!Array.isArray(starters)||starters.length>3)missing()
+ if(mask||starters.length){
+  if(!encrypted||!b.links||!b.shareProof||!b.moderated||!(mode||b.opening))missing()
+  const expected=['candle','mitten','heart'].filter((_,i)=>!(mask&1<<i))
+  if(new Set(starters.map(n=>n?.ornament)).size!==starters.length||starters.some(n=>!expected.includes(n?.ornament)||!!n.shareBox!==!!mode)||new Set(starters.map(n=>n.id)).size!==starters.length)missing()
+ }
  const roles=mode?['owner','join']:['owner','join','gift']
  const compact=b.links!==undefined
  if(compact){
@@ -112,7 +124,7 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
   owner=crypto.createHash('sha256').update('globe-create:'+b.request).digest('hex').slice(0,48)
   const prior=stmt('SELECT * FROM gifts WHERE owner=?').get(owner)
   if(prior){
-   if(opening(owner)?.mode!==b.opening||community(owner)?.mode!==mode||sharing(owner)!==b.shareProof||allowsReview(owner)!==(b.moderated===true)||protection(owner)?.pub!==b.pub||protection(owner)?.proof!==b.proof||prior.name!==name||prior.sender!==sender||prior.zone!==zone||prior.opens!==when||prior.group_name!==group)fail(409,'Please start a new tree.')
+   if(lightMask(owner)!==mask||opening(owner)?.mode!==b.opening||community(owner)?.mode!==mode||sharing(owner)!==b.shareProof||allowsReview(owner)!==(b.moderated===true)||protection(owner)?.pub!==b.pub||protection(owner)?.proof!==b.proof||prior.name!==name||prior.sender!==sender||prior.zone!==zone||prior.opens!==when||prior.group_name!==group)fail(409,'Please start a new tree.')
    const saved=stmt('SELECT role,lookup FROM tree_links WHERE owner=?').all(owner)
    if(saved.length!==(compact?roles.length:0)||saved.some(r=>b.links[r.role].lookup!==r.lookup))fail(409,'Please start a new tree.')
    if(compact)return {compact:true}
@@ -125,6 +137,11 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
  if(encrypted)stmt('INSERT INTO gift_crypto(owner,pub,proof) VALUES(?,?,?)').run(owner,b.pub,b.proof)
  if(encrypted&&b.moderated===true)stmt('INSERT INTO moderated_gifts(owner) VALUES(?)').run(owner)
  if(encrypted&&b.shareProof)stmt('INSERT INTO sharing_keys(owner,proof) VALUES(?,?)').run(owner,b.shareProof)
+ // The Worker's create transaction includes the organiser's encrypted rewrites.
+ if(mask)stmt('INSERT INTO tree_lights(owner,mask) VALUES(?,?)').run(owner,mask)
+ for(const {id,sealed,shareBox,ornament} of starters){
+  act('add',{key:join,id,sealed,shareBox,ornament,from:sender,type:'A little gratitude',moderated:true})
+ }
  if(compact){
   for(const role of roles){
    const {lookup,box}=b.links[role]
@@ -145,6 +162,17 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
  const policy=groupTree?null:opening(g.owner)
  const personal=policy?.mode==='legacy'?null:policy
  if(policy?.released!=null)g.opens=policy.released
+ if(op==='renameGroup'){
+  if(role!=='owner')missing()
+  const group=groupName(b.group)
+  if(groupTree&&!group)fail(400,'Enter a group name.')
+  if(group===g.group_name)return {ok:true}
+  if(b.previousGroup!==g.group_name)fail(409,'The group name changed elsewhere. Reload this page and try again.')
+  // Only group trees use the group label as their greeting. Never rename a recipient.
+  if(groupTree)stmt('UPDATE gifts SET group_name=?,name=? WHERE owner=?').run(group,group,g.owner)
+  else stmt('UPDATE gifts SET group_name=? WHERE owner=?').run(group,g.owner)
+  return {ok:true}
+ }
  if(op==='release'){
   if(role!=='owner'||(!groupTree&&!allowsReview(g.owner)))missing()
   if(now<g.opens){
@@ -298,6 +326,10 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
   return {ok:true}
  }
  if(op==='view'){
+ if(role!=='gift'&&b.slot===undefined&&!b.after){
+  const mask=lightMask(g.owner)
+  if(mask)info.lights=mask
+ }
  if(role==='gift'){
   if(!immediate&&now>=g.opens)info.claimed=claimed()
   if(now>=g.opens&&!info.claimed&&waitingForReview())info.waitingForReview=true
@@ -338,6 +370,7 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
   if(!b.shareBox)fail(400,'Group wishes must be shared with the tree.')
  }else if(!personal&&(immediate?claimed():now>=g.opens))fail(409,'This tree has reached its opening time. New notes and edits are closed.')
  const id=op==='add'?b.id:b.key
+ const firstWish=op==='add'&&!stmt('SELECT 1 FROM notes WHERE owner=? LIMIT 1').get(g.owner)
  if(typeof id!=='string'||!/^[a-f0-9]{48}$/.test(id))fail(400,'Invalid note ID.')
  if(b.photo!=null)fail(400,'Photo uploads have ended. Reload to choose an ornament instead.')
  if(b.ornament!==undefined&&!design(b.ornament))fail(400,'Please choose an ornament.')
@@ -362,7 +395,7 @@ export function storage(sql,{allowImmediate=false,requireEncryption=false}={}){
  if(b.shareBox)stmt('INSERT INTO shared_notes(note,box) VALUES(?,?) ON CONFLICT(note) DO UPDATE SET box=excluded.box').run(id,b.shareBox)
  else if(op==='update')stmt('DELETE FROM shared_notes WHERE note=?').run(id)
  if(b.ornament)stmt('INSERT INTO decorations(note,ornament) VALUES(?,?) ON CONFLICT(note) DO UPDATE SET ornament=excluded.ornament').run(id,b.ornament)
- return {ok:true,approvalRequired:gated}
+ return {ok:true,approvalRequired:gated,...(firstWish?{firstWish:true}:{})}
  }
  missing()
  }

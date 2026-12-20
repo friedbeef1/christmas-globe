@@ -38,7 +38,7 @@ export function bindOwnerReminder(v,k,api){
  })
 }
 
-export function manage(initial,k,{api,go,beginPractice,write,addOrnament,firstGroupWish}){
+export function manage(initial,k,{api,go,titleForTree,beginPractice,write,addOrnament,firstGroupWish}){
  let v=initial,active=false,skip=false,pending=false
  const open=()=>wishesClosed(v)
  // Recheck server time at the opening boundary between regular polls.
@@ -156,6 +156,7 @@ export function manage(initial,k,{api,go,beginPractice,write,addOrnament,firstGr
   action('backHub',()=>{hub();refresh()})
  }
  function hub(){
+  titleForTree(v)
   active=true
   watchOpening()
   const first=!open()&&!v.count
@@ -208,9 +209,37 @@ export function manage(initial,k,{api,go,beginPractice,write,addOrnament,firstGr
   if($('giftMessage'))action('giftMessage',prepare)
  }
  async function add(){active=false;try{await write(v,k)}catch(e){hub();throw e}}
+ function editGroup(){
+  const previousGroup=v.group||''
+  form('Edit group name',`<label>Group name${v.community?'':' (optional)'}<input id="group" maxlength="24" dir="auto" autocomplete="off" aria-describedby="groupHelp" placeholder="e.g. Our Little Circle, Family"></label>
+   <small id="groupHelp">Up to 24 characters. Everyone will see the new name when they reopen the same link. Messages already sent won’t change.</small>
+   ${primary('saveGroup','Save changes')}${btn('cancelGroup','Cancel')}`,giftTitle())
+  const input=$('group'),cancel=$('cancelGroup')
+  input.value=previousGroup
+  input.focus()
+  input.select()
+  input.onkeydown=e=>{
+   if(e.isComposing)return
+   if(e.key==='Enter')$('saveGroup').click()
+   if(e.key==='Escape')cancel.click()
+  }
+  action('cancelGroup',settings)
+  action('saveGroup',async()=>{
+   const group=input.value.trim()
+   if(v.community&&!group){input.focus();throw Error('Enter a group name.')}
+   cancel.disabled=input.disabled=true
+   try{
+    await api('renameGroup',{key:k,group,previousGroup})
+    if(!input.isConnected)return
+    v={...v,group,...(v.community?{name:group}:{})}
+    hub()
+   }finally{cancel.disabled=input.disabled=false}
+  })
+ }
  function settings(){
   active=false
   form('Tree settings',`${groupLine(v)}<div id="ownerStatus" role="status"></div>
+   ${row('Group name','editGroup',v.group?'Edit':'Add')}
    ${row('Organiser link','copyOwner','Copy link')}
    ${open()||v.community?'':row('Your wish','join','Write')}
    ${v.community?(v.gathering==='closed'?'<small>Signing closed permanently.</small>':row('Signing','toggleSigning',open()?'Resume':'Pause')+row('Close signing','stopSigning','Review')):row('Recipient link','giftMessage','Preview & share')}
@@ -218,6 +247,7 @@ export function manage(initial,k,{api,go,beginPractice,write,addOrnament,firstGr
    ${v.community?'':row('Practice','practice','Try it')+row('New group tree','newGroup','Start fresh')}
    ${row('Delete tree','destroy','Review')}
    ${primary('backHub','Back to '+v.name+'’s tree')}`,giftTitle())
+  action('editGroup',editGroup)
   if(v.canReview)action('requireApproval',()=>requireApproval(settings))
   action('backHub',()=>{hub();refresh()});action('copyOwner',copyPrivate)
   if(v.community){
@@ -277,7 +307,7 @@ export function manage(initial,k,{api,go,beginPractice,write,addOrnament,firstGr
   try{
    const fresh=await api('view',{key:k})
    if(!active||$('portal').hidden||$('sheet').open)return
-   const changed=(fresh.now>=fresh.when)!==(v.now>=v.when)||fresh.sealed!==v.sealed||fresh.gathering!==v.gathering||fresh.approvedCount!==v.approvedCount||fresh.approvalRequired&&fresh.count!==v.count||fresh.canReview!==v.canReview||fresh.thankYou!==v.thankYou||open()!==wishesClosed(fresh)||!!v.count!==!!fresh.count
+   const changed=fresh.group!==v.group||(fresh.now>=fresh.when)!==(v.now>=v.when)||fresh.sealed!==v.sealed||fresh.gathering!==v.gathering||fresh.approvedCount!==v.approvedCount||fresh.approvalRequired&&fresh.count!==v.count||fresh.canReview!==v.canReview||fresh.thankYou!==v.thankYou||open()!==wishesClosed(fresh)||!!v.count!==!!fresh.count
    v=fresh
    $('issue').textContent=''
    if(changed)hub()

@@ -1,7 +1,8 @@
 // Only these literal action names cross the analytics boundary. No event properties.
 export const actions=Object.freeze([
  'home_views','sample_opens','trees_created','wishes_added','recipient_opens',
- 'recipient_creations','whatsapp_invites','whatsapp_trees','whatsapp_app','whatsapp_thanks'
+ 'recipient_creations','whatsapp_invites','whatsapp_trees','whatsapp_app','whatsapp_thanks',
+ 'invitation_opens','wish_starts','contributor_taps','contributor_creations','first_wishes','group_creations'
 ])
 const optOut='globe-ga4-optout-v1'
 let temporaryOff=false
@@ -31,4 +32,11 @@ export function count(action){
   void fetch('/api/count/'+action,{method:'POST',mode:'same-origin',credentials:'omit',
    referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',keepalive:true}).catch(()=>{})
  }catch{} // Counting must never prevent opening, signing, saving or sharing.
+}
+
+// A boolean on the new history entry is enough for attribution. Never copy the invitation.
+export function fromContributor(){
+ count('contributor_taps')
+ history.pushState({contributor:true},'','/#create')
+ location.reload()
 }

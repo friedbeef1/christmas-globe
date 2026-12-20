@@ -1,5 +1,6 @@
+import {withLights} from './lights.js'
 import {groupPage,groupPrivacy} from './community.js'
-import {count as recordAction,sharing,setSharing,blocked,publicSite,storageAvailable,unsavedOptOut} from './counts.mjs'
+import {fromContributor,count as recordAction,sharing,setSharing,blocked,publicSite,storageAvailable,unsavedOptOut} from './counts.mjs'
 import {claimGift,copyRecovery} from './recipient.js'
 import {sharedThanks} from './thanks.js'
 import {treeLink,bindTree} from './tree.js'
@@ -89,7 +90,7 @@ function landing(start){
  el.hidden=false
  el.className='sealed landing'
  const restore=mountLid(el,'Christmas wishes',`<p>${purpose}</p>
-  ${primary('startTree','Send a tree')}
+  ${primary('startTree','Send your own tree')}
   <div class="tagLinks">${btn('sample','Try a sample')}</div>`)
  el.querySelector('.dedication').textContent='Little Lights'
  const footer=document.createElement('div');footer.setAttribute('role','contentinfo')
@@ -150,12 +151,12 @@ function savePractice(v){
  try{sessionStorage.setItem(trialSlot,JSON.stringify(v))}
  catch{throw Error('This tab could not save the practice tree. Check browser storage and try again.')}
 }
-function beginPractice({name,sender,zone,group=''},owner=null){
+function beginPractice({name,sender,zone,group='',lights=0,starters=[]},owner=null){
  const old=practiceData()
  if(!name||!sender)throw Error('Enter both names to try a practice tree.')
  if(old&&old.name===name&&old.sender===sender&&old.zone===zone&&(old.group||'')===group){remember('practice-owner',owner);return go('practice')}
  if(old&&!confirm('Replace your practice tree for '+old.name+' in this tab? Your Christmas wishes will stay sealed.'))return
- savePractice({uid:key(),practice:true,name,sender,zone,group,notes:[]});remember("practice-owner",owner)
+ savePractice({uid:key(),practice:true,name,sender,zone,group,lights,notes:starters.map(n=>({...n,ref:key()+key().slice(0,16)}))});remember("practice-owner",owner)
  go('practice')
 }
 function practiceCard(note,index){
@@ -204,7 +205,7 @@ function practiceRoute(k,start){
  titleForTree(v)
  if(k==='practice-open'&&v.notes.length){
   remember('played',v.uid)
-  return identify(measure()).then(first=>start({...checkGift(v),practice:true},first))
+  return identify(measure()).then(first=>start(withLights({...checkGift(v),practice:true},v.lights),first))
  }
  const edit=k.match(/^practice-edit-(\d+)$/)
  if(edit&&v.notes[+edit[1]])return compose({...v,role:'edit',note:v.notes[+edit[1]]},+edit[1])
@@ -226,11 +227,13 @@ function changePractice(v,i,note){
  go('practice')
 }
 
-function passAlong(personal=false){
+function passAlong(personal=false,contributor=false){
+ if(contributor)return '<div class="passAlong"><p>Who made your year a little brighter?</p>'+primary('newTree','Send your own tree','tree')+'</div>'
  return '<div class="passAlong">'+primary('newTree',personal?'Send your own tree':'Make a tree for a friend')+btn('passLink','Share Little Lights')+'</div>'
 }
-function bindPassAlong(personal=false){
+function bindPassAlong(personal=false,contributor=false){
  action('newTree',()=>{
+  if(contributor)return fromContributor()
   if(!personal)return go('create')
   history.pushState({fromGift:true,recipient:true},'','#personal')
   location.reload()
@@ -303,16 +306,18 @@ function receipt(v,edit,note,changed=false,join=null,owner=null){
   ${invite?`<div class="inviteAgain">
    ${primary('inviteFriends',local?'Preview invitation':'Invite friends on WhatsApp',local?'arrow':'chat')}
    <small>Friends can add a wish to this tree. ${note.shared?(waiting?'Friends can read this once approved or if review is turned off.':'Anyone with the invitation can read this wish.'):'Your wish stays private from other contributors.'}</small>
-   ${btn('copyInvitation','Copy invitation')}
-   <div id="inviteStatus" role="status"></div>${linkInfo(v)}
+   <div class="inviteLinks">${treeLink}${btn('copyInvitation','Copy invitation')}</div>
+   <div id="inviteStatus" role="status"></div>
   </div>`:''}
+  ${owner?'':(invite?'':treeLink)+passAlong(false,true)+'<small>Save your private edit link to manage your wish later.</small>'}
+  ${invite?'<details class="sourceInfo" id="manageWish"><summary>Manage my wish</summary>':''}
   ${personal?'<small>Keep your organiser link private. Anyone with it can manage this tree.</small>':`<small>${closed||v.immediate||v.now>=v.when?'':'Reopen your invitation on Christmas Day to see if '+esc(v.name)+' left a thank-you. '}Keep your edit link private. Anyone with it can ${closed?'withdraw':'edit or withdraw'} your wish.</small>`}
   <div id="editStatus" role="status"></div>
   ${personal?btn('copyOwner','Copy my private organiser link','secondary','copy'):btn('copyEdit','Copy private edit link',owner&&closed?'primary':'secondary','copy')}
-  <div class="wishActions">${treeLink}${btn('editWish',closed?'Review my wish':'Edit wish')}
+  <div class="wishActions">${owner?treeLink:""}${btn('editWish',closed?'Review my wish':'Edit wish')}
   ${!owner&&join&&!closed?btn('anotherWish','Add another ornament'):''}</div>
   ${otherEdits.length?'<details id="earlier"><summary>Other wishes in this tab</summary>'+otherEdits.map((_,i)=>btn('saved'+i,'Open earlier wish '+(otherEdits.length-i))).join('')+'</details>':''}
-  ${owner?btn('returnOwner',personal?'Manage tree':'Back to '+v.name+'’s tree'):passAlong()}`,changed?'For '+v.name:'Wish saved',note.photo||note.ornament?'':'letter','receipt')
+  ${owner?btn('returnOwner',personal?'Manage tree':'Back to '+v.name+'’s tree'):(invite?linkInfo(v)+'</details>':'')+btn('passLink','Share Little Lights')}`,changed?'For '+v.name:'Wish saved',note.photo||note.ornament?'':'letter','receipt')
  bindTree(v,edit,api)
  otherEdits.forEach((key,i)=>action('saved'+i,async()=>{
   try{
@@ -338,7 +343,7 @@ function receipt(v,edit,note,changed=false,join=null,owner=null){
   }
   return fresh
  }
- if(!owner)bindPassAlong()
+ if(!owner)bindPassAlong(false,true)
  if(invite){
   action('inviteFriends',async()=>{
    if(!await current())return
@@ -420,7 +425,7 @@ async function writer(v,k,owner=null){
 function firstGroupWish(v,k){
  compose({...v,role:'join',firstGroup:true},v.join,v.join,k)
 }
-const context={api,go,key,firstGroupWish,practiceData,beginPractice,addOrnament,write:(v,k)=>writer({...v,role:'join'},v.join,k)}
+const context={api,go,key,rememberEdits,titleForTree,firstGroupWish,practiceData,beginPractice,addOrnament,write:(v,k)=>writer({...v,role:'join'},v.join,k)}
 
 // The composer and confirmation must describe the same audience, including after a review change.
 function wishPrivacy(v,shared,wasShared,preview=false){
@@ -488,14 +493,14 @@ function compose(v,k,join=null,owner=null,sample=null){
   ${v.community?(join&&!v.firstGroup?btn('backGroup','Back to the tree'):''):v.practice?'':treeLink}
  <label>Your name<input id="author" maxlength="36" value="${esc(old.from||(v.personal||v.firstGroup?v.sender:''))}"></label>
  <fieldset class="ornamentPicker"><legend>Your ornament</legend>
- <small class="inspiration">Pick an ornament and think of one thing you’re grateful for. Write it in your own words.</small>
+
  <div class="ornamentGrid">${ornaments.map(d=>`<label><input type="radio" name="ornament" value="${d.id}" aria-label="${d.name}" ${chosen===d?'checked':''}>${bauble(d.id,true)}</label>`).join('')}</div></fieldset>
- ${!v.community&&v.canShare&&v.moderated?'<small id="privateIntro">Only you, the sender (tree organiser) and the recipient can read your private wish. Keep your links private.</small>':''}
  <label for="text">Your wish</label>
  <p id="prompt" aria-live="polite" aria-atomic="true"></p>
  <button id="idea" type="button" class="quiet" aria-controls="prompt">Give me another idea <span aria-hidden="true">↻</span></button>
  <textarea aria-describedby="prompt" rows="3" maxlength="1200" id="text" placeholder="Use the idea above or write your own…">${esc(old.text||'')}</textarea>
  ${photo?`<div id="photobox"><img id="thumb" src="${esc(photo)}" alt="Your attachment"><button class="quiet" id="remove">Remove photo</button></div>`:''}
+ ${!v.community&&v.canShare&&v.moderated?'<small id="privateIntro">Only you, the sender (tree organiser) and the recipient can read your private wish. Keep your links private.</small>':''}
  ${v.community?'<input type="hidden" id="visibility" value="shared">':v.canShare?`<label for="visibility">Wish visibility</label>
  <select id="visibility"><option value="private">Private</option><option value="shared" ${old.shared?'selected':''}>Everyone with the invitation</option></select>
  `:''}
@@ -503,6 +508,9 @@ function compose(v,k,join=null,owner=null,sample=null){
  <div class="actions">${v.practice?'<button id="practiceBack" class="secondary">Back</button>':''}<button class="primary" id="review">Preview wish</button></div>
  ${edit?'<button class="quiet" id="withdraw">Withdraw my wish</button>':''}
  `,v.practice?'Practice tree':edit?'Your wish':v.personal?'Your tree':owner?'Your tree':(v.sender||'A friend')+' invited you','','composer')
+ if(!edit&&!v.practice&&!sample&&!v.immediate){
+  $('text').addEventListener('input',()=>recordAction('wish_starts'),{once:true})
+ }
  if(v.canShare){
   const describe=()=>{
    const shared=$('visibility').value==='shared'
@@ -598,7 +606,7 @@ function compose(v,k,join=null,owner=null,sample=null){
    if(!check||!!check.note?.shared!==!!shared||!['text','type','from','photo','ornament'].every(x=>(check.note?.[x]||null)===({text,type,from,photo,ornament}[x]||null)))throw err
   }
   dialog.close()
-  if(!edit&&!v.immediate)recordAction('wishes_added')
+  if(!edit&&!v.immediate){recordAction('wishes_added');if(result.firstWish)recordAction('first_wishes')}
   if(join&&!edit)rememberEdits(join,[id,...savedEdits(join)])
   if(v.community){
    if(v.firstGroup)return go(owner)
@@ -645,6 +653,7 @@ export async function route(start,confirmed){
   v=await api('view',{key:k})
   if(v.role!=='recipient')throw Error('Use your private recovery link.')
  }
+ if(v.role==='join'&&!v.immediate)recordAction('invitation_opens')
  if(v.community&&v.role==='join')return await enterGroup(v,k)
  if(v.role==='owner'&&v.community&&!v.count&&!wishesClosed(v)&&(read('new')===k||history.state?.created))return firstGroupWish(v,k)
  if(v.role==='owner'&&history.state?.personal){
@@ -660,7 +669,7 @@ export async function route(start,confirmed){
   opened.thankYou=v.thankYou
   opened.publishThanks=payload=>api('thanks',{...payload,key:k})
   opened.foldClaim=!!confirmed?.first
-  return start(opened,confirmed?.first||await identify(measure()))
+  return start(withLights(opened,v.lights),confirmed?.first||await identify(measure()))
  }
  if(v.notes){
   if(!v.immediate)recordAction('recipient_opens')
@@ -705,7 +714,7 @@ function privacy(){
  <h3>Anonymous daily counts</h3>
  ${usageControl('shareCounts')}
  <p>This setting only affects counting. It never changes who can read your wishes. You can also change it in Help and settings. Your choice lasts until you change it or clear site data.</p>
- <p>We count home page views, sample and recipient openings, new trees, wishes added and taps to share on WhatsApp. We also count trees started from a recipient’s tree. A tap doesn’t tell us whether you sent anything.</p>
+ <p>We count home page views, sample and recipient openings, new trees, wishes added and taps to share on WhatsApp. We count invitation openings, when someone starts writing, when an empty tree gets a wish, group trees created and how often contributors start and create trees or recipients create one. A tap doesn’t tell us whether you sent anything.</p>
  <p>We combine counts by Malaysia day and send only daily totals to Google Analytics. Turning this off stops new counts. We can’t separate past counts to remove them. We leave out names, wishes, reports, private links, keys, visitor IP addresses and device details. We don’t record sessions or track individual visitors. We skip counting when your browser sends Global Privacy Control or Do Not Track.</p>
  <h3>Problem reports</h3>
  <p>Opening the form sends nothing. When you select Send report, the text you enter goes to James’s private Little Lights inbox in Cloudflare. Authorised administrators can read it. A daily cleanup removes reports older than 30 days. Leave out private wishes, links and personal details. The form doesn’t attach screenshots or tree details. A random reference helps check delivery and prevent duplicates.</p>

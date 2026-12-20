@@ -73,5 +73,36 @@ function browser(){
  await host.request('destroy',{key:owner})
  assert.equal(db.prepare('SELECT count(*) n FROM tree_links').get().n,0)
  for(const token of Object.values(ids))await assert.rejects(browser().view(token))
+ for(const groupTree of [false,true]){
+  Date.now=original
+  const pair=await host.lock.generate()
+  const draft={id:key(),edit:host.lock.editKey(),ornament:'heart',type:'A little gratitude',from:'Sam',text:'private-'+key()}
+  const starters=await host.lock.prepareLights(pair,[draft],groupTree)
+  const input={name:'Circle',group:'Circle',sender:'Sam',zone:'UTC',pair,request:key(),short:host.lock.shortKey(),
+   ...(groupTree?{community:'christmas'}:{opening:'christmas'}),lights:3,starters}
+  const tree=await host.request('create',input)
+  assert.deepEqual(await host.request('create',input),tree)
+  const info=await host.view(tree.owner)
+  assert.equal(info.count,1)
+  assert.equal(info.lights,3)
+  assert.equal((await browser().view(tree.edits[0])).note.text,draft.text)
+  const list=()=>friend.request('sharedList',{key:tree.join})
+  await friend.view(tree.join)
+  assert.deepEqual((await list()).shared,[])
+  await host.request('requireApproval',{key:tree.owner})
+  Date.now=()=>info.when
+  assert.deepEqual((await list()).shared,[])
+  const slot=(await host.request('signers',{key:tree.owner})).slots[0]
+  const review=await host.request('review',{key:tree.owner,slot})
+  assert.equal(review.note.text,draft.text)
+  await host.request('approve',{key:tree.owner,slot,ref:review.ref})
+  if(groupTree)assert.equal((await list()).shared[0].text,draft.text)
+  else assert.deepEqual((await list()).shared,[])
+  const records=db.prepare("select name from sqlite_master where type='table'").all().map(({name})=>db.prepare('select * from "'+name+'"').all())
+  const serialized=JSON.stringify([records,traffic])
+  for(const s of [draft.edit,pair.priv,draft.text,tree.edits[0]])assert(!serialized.includes(s),'private light escaped')
+  await host.request('destroy',{key:tree.owner})
+ }
+ console.log('PASS signed lights, privacy, edit, date and approval')
  console.log('PASS short links, retries, separate browsers, tamper rejection, lock, review, claim, wire, database, reports and deletion')
 })().finally(()=>{Date.now=original;db.close()})

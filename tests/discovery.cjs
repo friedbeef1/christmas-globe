@@ -66,12 +66,42 @@ const executablePath=process.env.CHROME_BIN
    if(count===1||count===2){
     await p.locator('.hit:visible').first().tap()
     await p.waitForSelector('.letter');await p.tap('#sheet .close')
-    if(count===1)await p.waitForSelector('#another')
+    if(count===1){
+     await p.waitForSelector('#another')
+     await p.tap('#album');await p.tap('[data-index="0"]')
+     await p.tap('.unreadAction')
+     assert.match(await hint(),/glowing ornament/)
+     assert.match(await p.getAttribute('.hit','aria-label'),/^Open /)
+    }
     else assert.match(await hint(),/glowing ornament/)
    }
    await p.close()
    console.log('PASS tap cue and idle behaviour',count,reduced?'reduced':'normal')
   }
+  const p=await browser.newPage({viewport:{width:686,height:660},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+  p.on('pageerror',e=>errors.push(e.message))
+  p.setDefaultTimeout(8000)
+  await p.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({contentType:'text/html',body:html}):r.abort())
+  await p.goto('https://globe.example/#demo')
+  await unwrapSteps(p)
+  await p.tap('#album')
+  assert.equal(await p.locator('.unreadAction').count(),0)
+  for(let i=0;i<6;i++){
+   await p.tap('[data-index="'+i+'"]')
+   await p.tap('#backList')
+  }
+  await p.tap('[data-index="3"]')
+  await p.tap('text=Mark as unread')
+  await p.reload();await unwrapSteps(p);await p.tap('#album')
+  assert.equal(await p.innerText('[data-index="3"] span'),'Unopened')
+  assert.equal(await p.locator('.row span:text-is("Opened")').count(),5)
+  if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/unread.png'})
+  await p.tap('text=Mark all as unread')
+  assert.equal(await p.locator('.hit[aria-label^="Open "]').count(),6)
+  await p.reload();await unwrapSteps(p);await p.tap('#album')
+  assert.equal(await p.locator('.row span:text-is("Unopened")').count(),6)
+  assert.equal(await p.locator('.unreadAction').count(),0)
+  console.log('PASS demo single and all unread across reloads')
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

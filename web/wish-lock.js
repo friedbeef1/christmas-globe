@@ -120,6 +120,13 @@ globalThis.WishLock = (() => {
    return values
   }catch{invalid()}
  }
+ async function prepareLights(pair,notes,community){
+  const audience=community?await audienceKey(pair.priv):null
+  return Promise.all(notes.map(async({id,edit,...n})=>{
+   const sealed=await seal(pair.pub,n,edit,audience)
+   return {id,edit,ornament:n.ornament,...(community?sealed:{sealed})}
+  }))
+ }
  async function request(op,data,send){
   if(op==='schedule')return send(op,{zone:data.zone})
   if(op==='create'){
@@ -130,9 +137,15 @@ globalThis.WishLock = (() => {
    const ids=data.short===undefined?null:await tokens(data.short)
    if(data.community&&ids)delete ids.gift
    const links=ids?await envelopes(ids,priv,pub+'.'+audience):undefined
-   const r=await send(op,{...(data.community?{community:data.community}:{opening:data.opening}),links,shareProof,request,name,sender,group,zone,expected,pub,proof,moderated:true})
+   const edits=[],starters=[]
+   for(const {id,edit,ornament,sealed,shareBox} of data.starters||[]){
+    starters.push({id,ornament,sealed,shareBox})
+    edits.push(id+'.'+edit+'.'+audience)
+   }
+   const r=await send(op,{lights:data.lights,starters,...(data.community?{community:data.community}:{opening:data.opening}),links,shareProof,request,name,sender,group,zone,expected,pub,proof,moderated:true})
    if(ids){
     if(!r.compact)invalid()
+    if(edits.length)ids.edits=edits
     return ids
    }
    return {owner:r.owner+'.'+priv,join:r.join+'.'+pub+'.'+audience,gift:r.gift+'.'+priv}
@@ -140,6 +153,7 @@ globalThis.WishLock = (() => {
   const [key,secret,group]=await resolve(data.key,send)
   const {start,slot,after,ref,index}=data
   let payload={key,start,slot,after,ref,index}
+  if(op==='renameGroup')payload={key,group:data.group,previousGroup:data.previousGroup}
   if(op==='gather')payload.state=data.state
   if(op==='claim')payload.secret=split(data.secret)[0]
   if(op==='thanks')payload={key,text:data.text,remove:data.remove}
@@ -207,5 +221,5 @@ globalThis.WishLock = (() => {
   }
   return v
  }
- return Object.freeze({shortKey,parts,generate,editKey,seal,open,request})
+ return Object.freeze({prepareLights,shortKey,parts,generate,editKey,seal,open,request})
 })()

@@ -78,7 +78,7 @@ assert.deepEqual(calls[0],{
  consent:{ad_user_data:'DENIED',ad_personalization:'DENIED'},
  events:[{name:'globe_daily',params:{home_views:2,sample_opens:1,
  trees_created:1,wishes_added:1,recipient_opens:1,recipient_creations:1,
- whatsapp_invites:1,whatsapp_trees:1,whatsapp_app:1,whatsapp_thanks:1}}]})
+ whatsapp_invites:1,whatsapp_trees:1,whatsapp_app:1,whatsapp_thanks:1,invitation_opens:1,wish_starts:1,contributor_taps:1,contributor_creations:1,first_wishes:1,group_creations:1}}]})
 now=alarm;alarm=null;ok=true
 await sink.flush()
 assert.deepEqual(calls[0],calls[1])

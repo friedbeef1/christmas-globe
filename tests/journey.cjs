@@ -38,6 +38,58 @@ const shot=async (p,id)=>{
   return p
  }
  try{
+ for(const group of [false,true]){
+  const p=await page(390,844)
+  const custom='Thank you for waiting in the rain with me.'
+  p.on('request',r=>{if(r.postData()?.includes(custom))errors.push('Plaintext on wire')})
+  await p.goto(url+'#create')
+  if(group)await p.tap('#forAll')
+  await p.fill('#sender','Sam')
+  await p.fill(group?'#group':'#name','Sky')
+  assert(await p.isChecked('#addLights'))
+  await p.tap('#lightEditor summary')
+  assert.equal(await p.locator('.lightCard').count(),3)
+  await p.fill('#light0',custom)
+  assert.equal(await p.innerText('#by0'),'From Sam')
+  await p.tap('#restore0')
+  assert.equal(await p.innerText('#by0'),'From Little Lights')
+  await p.fill('#light0',custom)
+  await p.locator('#lightEditor').evaluate(el=>el.scrollIntoView())
+  await shot(p,'lights-editor')
+  drop='create'
+  await p.tap('#make');await p.tap('#skipOwner')
+  assert.equal(await p.innerText('#total'),'1 signed wish')
+  const owner=await p.evaluate(()=>WishLock.parts(location.hash.slice(1))[0])
+  assert(!db.prepare('SELECT body FROM notes WHERE owner=?').get(owner).body.includes(custom))
+  await p.tap(group?'#inviteMessage':'#giftMessage');await p.tap('#copyMessage')
+  const link=await p.evaluate(()=>window.copied.split('\n').at(-1))
+  const r=await page()
+  await r.goto(link)
+  if(group){
+   await r.tap('#sendNext');await show(r,'#shared0')
+   assert.equal(await r.locator('.row').count(),3)
+   await r.tap('#shared0')
+  }else{
+   await r.tap('#claimGift')
+   await r.waitForSelector('#unwrapGift:visible,#unseal:visible')
+   if(await r.isVisible('#unwrapGift'))await r.tap('#unwrapGift')
+   await unwrapSteps(r)
+   await r.tap('#album')
+   assert.equal(await r.locator('.row').count(),3)
+   await r.tap('[data-index="0"]')
+  }
+  assert.equal(await r.innerText('#heading'),'From Sam')
+  assert.equal(await r.innerText('.letter'),custom)
+  await r.tap(group?'#backShared':'#backList')
+  await r.tap(group?'#shared1':'[data-index="1"]')
+  assert.match(await r.innerText('#content'),/Little Lights/i)
+  assert.match(await r.innerText('.letter'),/smallest things/)
+  assert(!await r.isVisible('.personalReply'))
+  await r.close();await p.close()
+  call('destroy',{key:owner})
+  assert(!db.prepare('SELECT 1 FROM tree_lights WHERE owner=?').get(owner))
+  console.log('PASS',group?'group':'personal','three lights, reset, encrypted rewrite, retry, signatures, count, deletion')
+ }
  for(const early of [false,true]){
   const maker=await page(360,800)
   await maker.goto(url+'#create');await show(maker,'#groupMode')
@@ -58,11 +110,21 @@ const shot=async (p,id)=>{
    await tap(maker,invite?'#inviteMessage':'#giftMessage')
    await tap(maker,'#whatsapp')
    const msg=await maker.evaluate(()=>new URL(window.intent).searchParams.get('text'))
+   assert.equal(msg.startsWith('Hi Alex,\nMerry Christmas!'),!invite)
    assert.match(msg,invite?/Alex can open the tree now/:/You can open it now/)
    assert(!msg.includes('25 Dec')&&!msg.includes('Thanks for the walk'))
    const reader=await page()
    await reader.goto(msg.split('\n').at(-1))
    await show(reader,invite?'#author':'#claimGift')
+   if(!invite&&!early){
+    await reader.tap('#claimGift')
+    await reader.waitForSelector('#unwrapGift:visible,#unseal:visible')
+    if(await reader.isVisible('#unwrapGift'))await reader.tap('#unwrapGift')
+    await unwrapSteps(reader);await reader.tap('#album')
+    assert.equal(await reader.locator('.row').count(),4)
+    assert.equal(await reader.locator('.row').filter({hasText:'Little Lights'}).count(),3)
+    await shot(reader,'lights-default')
+   }
    await reader.close()
   }
   call('destroy',{key:await maker.evaluate(()=>WishLock.parts(location.hash.slice(1))[0])})
@@ -78,7 +140,7 @@ const shot=async (p,id)=>{
  assert.equal(await p.inputValue('#group'),'')
  await shot(p,'group-example')
  await p.fill('#group',group)
- await shot(p,'setup');drop='create';await tap(p,'#inviteFirst');await show(p,'#copyOwner')
+ await p.uncheck('#addLights');await shot(p,'setup');drop='create';await tap(p,'#inviteFirst');await show(p,'#copyOwner')
  assert.equal(db.prepare('select count(*) n from gifts').get().n,1)
  const owner=p.url(),ownerKey=await p.evaluate(()=>WishLock.parts(location.hash.slice(1))[0])
  const view=()=>call('view',{key:ownerKey}),{when,pub,join:joinKey,gift:giftKey}=view()
@@ -157,8 +219,8 @@ const shot=async (p,id)=>{
   await tap(p,'.linkInfo summary');assert.match(await text(p,'.linkInfo small'),/after #/)
   await tap(p,'.linkInfo summary')
   assert.doesNotMatch(body,/\b(gift|present)\b/i)
-  assert.match(body,/Christmas wish/i)
-  if(invite){assert.match(body,/ornament and sign a wish/i);assert(!body.includes('photo'))}
+  assert.match(body,invite?/Christmas tree/i:/Christmas wish/i)
+  if(invite){assert.match(body,/Even a sentence would mean a lot/i);assert(!body.includes('photo'))}
   else{
    assert.equal(await text(p,'#whatsapp'),'Open WhatsApp')
    assert.match(body,/midnight on 25 Dec 2026, Kuala Lumpur time/)
@@ -214,7 +276,7 @@ const shot=async (p,id)=>{
  assert.equal(await text(w,'#prompt'),idea)
  console.log('PASS 36 questions, unchanged ornament and draft, keyboard return')
  assert.equal(await w.inputValue('#text'),'One quiet morning by the lake.')
- await tap(w,'#review');fail='add';await tap(w,'#submitNote');await show(w,'#err');drop='add';await tap(w,'#submitNote');await show(w,'#editWish')
+ await tap(w,'#review');fail='add';await tap(w,'#submitNote');await show(w,'#err');drop='add';await tap(w,'#submitNote');await show(w,'#manageWish')
  // Re-inviting must carry the signing link, never a wish, a management
  // credential, the editor link, the original sender or a blank new tree.
  const forward=async()=>{
@@ -240,7 +302,7 @@ const shot=async (p,id)=>{
  await w.evaluate(()=>window.block=true);await tap(w,'#copyInvitation')
  assert.equal(await w.inputValue('#manualCopy'),inviteAgain)
  await w.evaluate(()=>window.block=false)
- await tap(w,'#copyEdit');assert.match(await text(w,'#editStatus'),/Edit link copied/)
+ await tap(w,'#manageWish summary');await tap(w,'#copyEdit');assert.match(await text(w,'#editStatus'),/Edit link copied/)
  await tap(w,'#passLink');await show(w,'#draft');await tap(w,'#cancelShare')
  await w.waitForFunction(()=>document.activeElement.id==='passLink')
  assert.match(await text(w,'#editStatus'),/Edit link copied/)
@@ -262,8 +324,8 @@ const shot=async (p,id)=>{
  const fresh=await page();await fresh.goto(url+'#'+join);await show(fresh,'#author');assert.equal(await fresh.inputValue('#author'),'')
  await tap(w,'#editWish');await tap(w,'#idea')
  assert.equal(await w.inputValue('#text'),'One quiet morning by the lake.');assert(await w.isChecked('input[value=cabin]'))
- await w.fill('#text','unsaved');await tap(w,'#cancelEdit');await tap(w,'#editWish');assert.match(await w.inputValue('#text'),/lake/)
- await w.fill('#text','Revised wish');await tap(w,'#review');await tap(w,'#submitNote');await show(w,'#editWish')
+ await w.fill('#text','unsaved');await tap(w,'#cancelEdit');await tap(w,'#manageWish summary');await tap(w,'#editWish');assert.match(await w.inputValue('#text'),/lake/)
+ await w.fill('#text','Revised wish');await tap(w,'#review');await tap(w,'#submitNote');await show(w,'#manageWish')
  assert.equal(await forward(),inviteAgain)
  console.log('PASS one-tap invitation from saved wish, repeat, reload, copy fallback and edit')
  await p.reload();await show(p,'#giftMessage')
@@ -293,8 +355,8 @@ const shot=async (p,id)=>{
  const later=await p.evaluate(()=>new URL(window.intent).searchParams.get('text').split('\n').at(-1))
  assert.equal(later,url+'?invite#'+join)
  await fresh.reload();await fresh.fill('#author','Ravi');await fresh.fill('#text','I still remember our first Christmas.')
- await tap(fresh,'#review');await tap(fresh,'#submitNote');await show(fresh,'#editWish')
- await tap(fresh,'#copyEdit');const laterEdit=await fresh.evaluate(()=>window.copied)
+ await tap(fresh,'#review');await tap(fresh,'#submitNote');await show(fresh,'#manageWish')
+ await tap(fresh,'#manageWish summary');await tap(fresh,'#copyEdit');const laterEdit=await fresh.evaluate(()=>window.copied)
  assert.equal(view().count,2)
  assert(!call('view',{key:giftKey}).notes)
  assert.equal(await g.locator('#countdown').count(),1)
@@ -326,7 +388,7 @@ const shot=async (p,id)=>{
  await tap(solo,'#inviteMessage');await show(solo,'#whatsapp')
  await tap(solo,'#whatsapp')
  const invitationText=await solo.evaluate(()=>new URL(window.intent).searchParams.get('text'))
- assert.match(invitationText,/collecting Christmas wishes for Rae/)
+ assert.match(invitationText,/making a little Christmas tree for Rae/)
  assert(!invitationText.includes(soloOwner.split('#')[1])&&!invitationText.includes('Christmas cake'))
  await solo.keyboard.press('Escape');await solo.waitForFunction(()=>document.activeElement.id==='inviteMessage')
  const invited=await page()
@@ -444,7 +506,7 @@ const shot=async (p,id)=>{
  console.log('PASS independent calendar drafts, downloads, cancellation, same-browser return, unavailable on a different browser')
  await tap(p,'#giftMessage');assert.match(await text(p,'#draft'),/open it now/i);assert.match(await text(p,'#draft'),/We’ve tucked our Christmas wishes/);await shot(p,'group-wishes')
  await tap(p,'#cancelShare')
- await fresh.reload();await show(fresh,'#editWish');assert.equal(await fresh.locator('#anotherWish,#inviteFriends,#copyInvitation').count(),3)
+ await fresh.reload();await show(fresh,'#manageWish');assert.equal(await fresh.locator('#anotherWish,#inviteFriends,#copyInvitation').count(),3)
  const closed=await page();await closed.goto(later);await show(closed,'#viewTree')
  for(const visitor of [p,closed,fresh]){
   assert.equal(await text(visitor,'.sharedThanks p'),'Thank you all for the memories.')

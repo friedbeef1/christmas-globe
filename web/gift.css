@@ -58,6 +58,7 @@ main:not(.static) .scene #present{animation:float 5s ease-in-out infinite}
 #portal .step label{font-size:13px;margin:10px 0 5px;text-align:left}
 #portal .share{width:100%;margin-top:12px}
 #draft{white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;background:#ebefdf;border-radius:14px;padding:16px}
+#content .unreadAction{display:block;margin:0 auto 8px;min-height:44px;color:#14544b;font:600 15px Sans;text-decoration:underline;text-underline-offset:4px}
 #content .sendOwn{display:flex;margin:6px auto 0;min-height:44px;align-items:center;justify-content:center;color:#8a4216;font:600 15px Sans;text-decoration:underline;text-underline-offset:4px}
 #another{color:var(--g);text-decoration:underline;text-underline-offset:4px;min-height:32px}
 @media(max-width:825px) and (min-height:530px),(max-aspect-ratio:4/5){

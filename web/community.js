@@ -1,3 +1,4 @@
+import {fromContributor} from './counts.mjs'
 import {action,base,btn,copy,date,esc,form,primary,share,wishesClosed} from './cards.js'
 import {groupGlobe} from './tree.js'
 import {reminderButton,offerReminder} from './reminders.js'
@@ -29,7 +30,7 @@ export async function groupPage(v,join,{api,go,edits,write,forget},saved){
  ${btn('sendGroup','Send your own tree')}`,'Our group tree','','hero')
  action('inviteMessage',async()=>share({...await api('view',{key:join}),join},true))
  if(v.sealed)action('remind',()=>offerReminder(v,join))
- action('sendGroup',()=>go('create'))
+ action('sendGroup',()=>mine.length?fromContributor():go('create'))
  const compose=async edit=>{
   const key=edit||join
   try{

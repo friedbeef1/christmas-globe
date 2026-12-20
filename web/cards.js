@@ -84,11 +84,11 @@ function approvalLine(v){
  return v.approvalRequired?'\nOnly approved wishes appear on the tree.':''
 }
 function groupMessage(v){
- const invite=wishesClosed(v)?'Come see our Christmas tree 🎄':'Hang an ornament and tell someone in our group why you’re grateful for them 🎄'
+ const invite=wishesClosed(v)?'Come see our Christmas tree 🎄':'Hey! Let’s fill our Christmas tree with little thank-yous 🎄\nHang an ornament and tell someone in our group why you’re grateful for them.'
  return invite+'\nAnyone with this link can read included wishes '+(v.sealed?'from '+date(v)+', unless the organiser opens it early.':'now.')+approvalLine(v)
 }
 export function friendInvitation(v,join){
- return (v.group?v.group+'\n\n':'')+'I’ve added a wish to '+v.name+'’s Christmas tree. Will you hang one too? 🎄\n'+invitationTiming(v)+approvalLine(v)+'\n\n'+reassurance(v)+'\n'+invitationLink(join)
+ return (v.group?v.group+'\n\n':'')+'Hey, I just left a little Christmas wish for '+v.name+' 🎄\nCome add yours too! Let’s fill up the tree ❤️\n'+invitationTiming(v)+approvalLine(v)+'\n\n'+reassurance(v)+'\n'+invitationLink(join)
 }
 export function share(v,invite,trigger='passLink'){
  const spread=!v
@@ -98,14 +98,15 @@ export function share(v,invite,trigger='passLink'){
  const greeting=!included?'Sending you warm Christmas wishes and a little Christmas magic.':
   included===1?'There’s a Christmas wish for you inside this snow globe.':
   'We’ve tucked our Christmas wishes for you inside this snow globe.'
- const lines=spread?'Try this 🎄 Make a Christmas tree for someone and get your friends to add wishes too.':v.community?groupMessage(v):invite?
-  'I’m collecting Christmas wishes for '+v.name+'. Pick an ornament and sign a wish about something you’re grateful for. 🎄\n'+invitationTiming(v)+approvalLine(v):
-  'Merry Christmas, '+v.name+'! 🎄\n'+greeting+'\n'+(practice||opened?'You can open it now.'+(included?' Tap a glowing ornament to read a wish.':''):'It opens at midnight on 25 Dec '+yearOf(v)+', '+zoneName(v)+' time.')+approvalLine(v)
+ const lines=spread?'This is quite cute 🎄\nMake a tree of thank-yous with friends. Free, no sign-up.':v.community?groupMessage(v):invite?
+  'Hey! I’m making a little Christmas tree for '+v.name+' 🎄\nWhat’s one thing you’d love to thank '+v.name+' for? Even a sentence would mean a lot. ❤️\n'+invitationTiming(v)+approvalLine(v):
+  'Hi '+v.name+',\nMerry Christmas! 🎄 '+greeting+'\n'+(practice||opened?'You can open it now.'+(included?' Tap a glowing ornament to read a wish.':''):'It opens at midnight on 25 Dec '+yearOf(v)+', '+zoneName(v)+' time.')+approvalLine(v)
  const sign=spread?'':(invite?'':'With love, ')+(v.sender||'your friend')
  // Forward only the site invitation. Gift, organiser and edit links stay separate.
  const link=spread?base+'create':!invite?location.origin+'/?open#'+v.gift:
   v.community&&wishesClosed(v)?base+v.join:invitationLink(v.join)
- const text=spread?lines+'\n\n'+link:(v.group?v.group+'\n\n':'')+lines+'\n\n'+sign+'\n\n'+reassurance(v)+'\n'+link
+ const personal=!spread&&!invite&&!v.community
+ const text=spread?lines+'\n\n'+link:(!personal&&v.group?v.group+'\n\n':'')+lines+'\n\n'+sign+(personal&&v.group?'\n'+v.group:'')+'\n\n'+reassurance(v)+'\n'+link
  const dlg=$('sheet')
  const hint=practice?'Practice only. Nothing will be sent.':local?
   'Preview only. Opens '+(spread?'a new tree':invite?'the wish form':'the wishes')+' on this Mac. Nothing will be sent.':
@@ -113,7 +114,7 @@ export function share(v,invite,trigger='passLink'){
  const label=local?(spread?'Preview new tree':invite?'Preview invitation':'Preview wishes'):'Open WhatsApp'
  $('content').innerHTML=`<div class="eyebrow">${spread?'Little Lights':invite?'For friends':'For '+esc(v.name)}</div>
  ${art(spread?'tree':invite?'letter':'parcel')}<h2 id="heading">${spread?'Share Little Lights':invite?'Invite friends':'Ready for '+esc(v.name)}</h2>
- <div id="draft">${groupLine(v)}<span style="white-space:pre-line">${esc(lines)}</span><div class="sign">${esc(sign)}</div>
+ <div id="draft">${personal?'':groupLine(v)}<span style="white-space:pre-line">${esc(lines)}</span><div class="sign">${esc(sign)}</div>${personal?groupLine(v):''}
  ${spread||practice?"":"<small>"+reassurance(v)+"</small>"}
  ${practice?'':`<small>${icon('link')}${spread?'Opens a new tree. Your tree and wishes stay private.':(invite?'Invitation':'Private tree')+' link included'}</small>`}</div>
  ${!spread&&!invite&&!practice&&v.approvalRequired&&v.canReview?'<small>'+v.approvedCount+' approved · '+(v.count-v.approvedCount)+' pending. Only approved wishes will be included. '+(v.ongoing?'Edits need fresh approval.':'Claiming closes review.')+'</small>':''}

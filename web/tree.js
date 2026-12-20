@@ -47,7 +47,7 @@ export function bindTree(v,key,api){
    // Only designs and opt-in messages, never a role record or draft.
    const {name,group,zone,when,immediate}=v
    const list=v.canShare?(after=>api('sharedList',{key,after})):null
-   reveal({name,group,zone,when,immediate:immediate||v.now>=when},data,first,load,trigger,list,()=>api('view',{key}))
+   reveal({name,group,zone,when,lights:v.lights,immediate:immediate||v.now>=when},data,first,load,trigger,list,()=>api('view',{key}))
   }finally{trigger.removeAttribute('aria-busy')}
  })
 }
@@ -59,6 +59,6 @@ export async function groupGlobe(v,key,api,trigger,actions){
  if(!trigger.isConnected)return
  if(!!data.sealed!==v.sealed)return location.reload()
  const {name,group,zone,when,community,sealed}=v
- reveal({name,group,zone,when,community,sealed},data,first,load,trigger,
+ reveal({name,group,zone,when,lights:v.lights,community,sealed},data,first,load,trigger,
   after=>api('sharedList',{key,after}),null,actions)
 }

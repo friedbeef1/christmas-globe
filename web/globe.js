@@ -1,5 +1,6 @@
+import {extras} from './lights.js'
 import {portraitMode} from './portrait.js'
-import {count as recordAction} from './counts.mjs'
+import {fromContributor,count as recordAction} from './counts.mjs'
 import {openReport} from './report.js'
 import {offerThanks} from './thanks.js'
 import {templates,illustrated,appearance,useGiftReveal} from './tree.js'
@@ -238,6 +239,7 @@ function addSendOwn(){
 $('shareApp').hidden=!site
 $('shareApp').onclick=()=>share(null,false,'shareApp')
 $('sendNext').onclick=sendOwn
+$('createFromGroup').onclick=()=>preview?.actions?.mine||preview?.actions?.saved?fromContributor():location.assign('/#create')
 function status(){
 $('sendNext').hidden=!site||!!preview||!!gift?.practice
 const hint=$('hint')
@@ -273,8 +275,8 @@ if(preview){
  $('album').setAttribute('aria-label',$('album').textContent)
  return
 }
-const title=label(items.length)
-$('album').innerHTML=icon('mail')+(items.length>=1000?items.length.toLocaleString('en-US')+' wishes':title)
+const title=label(gift?.signed??items.length)
+$('album').innerHTML=icon('mail')+((gift?.signed??items.length)>=1000?(gift?.signed??items.length).toLocaleString('en-US')+' wishes':title)
 $('album').setAttribute('aria-label',title)
 }
 let hits=[]
@@ -484,11 +486,34 @@ if(dlg.open)dlg.close()
 priorAngle=angle;sel=i;opening=true;hover=-1;to=near(angle,-items[i].a);dirty=true
 if(!render)showNote()
 }
+function saveOpened(){
+ if(preview){
+  if(preview.actions)put(preview.readKey,[...preview.seen].slice(-2000))
+ }else put('read',[...read].map(noteKey))
+ updateTree(slots);status()
+}
+function unreadAction(anchor,id){
+ const opened=preview?preview.seen:read
+ const all=id===undefined
+ if(!opened.size)return
+ const button=document.createElement('button')
+ button.className='unreadAction'
+ button.textContent=all?'Mark all as unread':'Mark as unread'
+ button.onclick=()=>{
+  if(all)opened.clear()
+  else opened.delete(id)
+  finish=0
+  saveOpened()
+  dlg.close()
+ }
+ anchor.before(button)
+}
 async function showNote(id=slots[sel],list=null){
  opening=false;to=priorAngle
  if(preview)return sealedWish(id)
  let {photo,from,type,text,sign}=items[id]
- if(gift?.load){
+ const editorial=gift?.notes[id]?.editorial
+ if(gift?.load&&!editorial){
   modal('loading','<h2 id="heading">Opening your wish…</h2>')
   const pending=$('heading')
   try{
@@ -502,11 +527,12 @@ async function showNote(id=slots[sel],list=null){
    return
   }
  }
- read.add(id);put('read',[...read].map(noteKey));updateTree(slots);status()
- modal('note','<div class="eyebrow">'+type+'</div><h2 id="heading">From '+from+'</h2>'+(bauble(items[id].mark)||(photo?'' :'<div style="font-size:46px;color:#b68139">'+items[id].mark+'</div>'))+(photo?'<img class="photo" alt="Attached memory" src="'+esc(photo)+'">':'')+'<p class="letter">'+text+'</p><div class="signature">'+sign+'</div><button id="back" class="primary">'+(render?'Back to the tree':'Back to memories')+'</button>')
- if(typeof gift?.publishThanks==='function'||(site&&!gift)){
+ read.add(id);saveOpened()
+ modal('note','<div class="eyebrow">'+type+'</div><h2 id="heading">'+(editorial?'':'From ')+from+'</h2>'+(bauble(items[id].mark)||(photo?'' :'<div style="font-size:46px;color:#b68139">'+items[id].mark+'</div>'))+(photo?'<img class="photo" alt="Attached memory" src="'+esc(photo)+'">':'')+'<p class="letter">'+text+'</p><div class="signature">'+(editorial?'Little Lights':sign)+'</div><button id="back" class="primary">'+(render?'Back to the tree':'Back to memories')+'</button>')
+ if(!editorial&&(typeof gift?.publishThanks==='function'||(site&&!gift))){
   $('back').insertAdjacentHTML('beforebegin','<small class="personalReply">Want to thank '+from+' personally? Reach out to them directly.</small>')
  }
+ unreadAction($('back'),id)
  addSendOwn()
  $('back').onclick=()=>render?dlg.close():album(list)
  if(list){
@@ -520,9 +546,10 @@ async function showNote(id=slots[sel],list=null){
 }
 function album(previous){
  const state=previous||{query:'',filter:'all',limit:40}
- modal('album','<div class="eyebrow">Christmas'+(gift?.year?' '+gift.year:'')+'</div><h2 id="heading">'+label(items.length)+'</h2>'+groupLine(gift||{group:sampleGroup})+
+ modal('album','<div class="eyebrow">Christmas'+(gift?.year?' '+gift.year:'')+'</div><h2 id="heading">'+label(gift?.signed??items.length)+'</h2>'+groupLine(gift||{group:sampleGroup})+
   (items.length>10?'<div class="wishTools"><input type="search" id="findWish" aria-label="Search by name" placeholder="Search by name"><div class="wishFilters"><button data-kind="all">All</button><button data-kind="new">Unopened</button><button data-kind="seen">Opened</button></div></div>':'')+
   '<div id="wishes"></div><div class="actions"><button id="return" class="primary">Close</button></div>')
+ unreadAction(body.querySelector('.wishTools')||$('wishes'))
  offerThanks(gift||site&&sampleReply,modal,()=>album(state))
  if(gift?.foldClaim){
   body.insertAdjacentHTML('beforeend',recoveryControls())
@@ -539,7 +566,7 @@ function album(previous){
    if(q&&!(gift?.notes[i].from??items[i].from).toLocaleLowerCase().includes(q))continue
    if(rows.length>=state.limit){more=true;break}
    const {from,color,mark}=items[i]
-   rows.push('<button class="row" data-index="'+i+'">'+(bauble(mark,true)||'<b class="token" style="--color:'+color+'">'+mark+'</b>')+from+'<span>'+(read.has(i)?'Opened':'Unopened')+'</span>'+icon('next')+'</button>')
+   rows.push('<button class="row" data-index="'+i+'">'+(bauble(mark,true)||'<b class="token" style="--color:'+color+'">'+mark+'</b>')+from+(gift?.notes[i]?.editorial?' · Little Lights':'')+'<span>'+(read.has(i)?'Opened':'Unopened')+'</span>'+icon('next')+'</button>')
   }
   results.innerHTML=(rows.join('')||'<p>No matching wishes.</p>')+(more?'<button class="secondary" id="moreWishes">Show more</button>':'')
   if(more)$('moreWishes').onclick=()=>{state.limit+=40;draw()}
@@ -715,8 +742,8 @@ function keep(){
  $('makeAnother').onclick=sendOwn
 }
 function help(){
- const title=native?esc(window.globeBuild||'Little Lights QA'): 'Little Lights · Web · 191226 v27'
- const version=native?esc(window.globeVersion||'Android'): 'Build 2026121927'
+ const title=native?esc(window.globeBuild||'Little Lights QA'): 'Little Lights · Web · 201226 v5'
+ const version=native?esc(window.globeVersion||'Android'): 'Build 2026122005'
  const about='<div class="eyebrow">Help and settings</div><h2 id="heading" style="font-size:26px">'+title+'</h2><small>'+version+'</small><small class="creatorCredit">'+creatorCredit+'</small><div class="actions"><button class="primary" id="problem">Report a problem</button></div><p><strong>'+purpose+'</strong></p><small>Someone may still remember a kindness you’ve forgotten. Little Lights gives us a little nudge to tell each other what stayed with us.</small>'
  const credit='<section class="musicCredit"><strong>Christmas lo-fi</strong><small>Tap the music note to pause, keep playing when locked, or return to normal. Background playback depends on your browser.</small><small>Created with Google Flow Music · Loops all three</small>'+songs.map(([title],i)=>'<button type="button" data-track="'+i+'" aria-label="Play '+title+'">'+title+'</button>').join('')+'</section>'
  const wrapping=!$('wrap').hidden
@@ -793,9 +820,11 @@ useGiftReveal((info,data,first,load,trigger,list,readMine,actions)=>{
  }
  const selected=writer&&!editing&&portal.querySelector('input[name=ornament]:checked')?.value
  function designs({ornaments:list,shared,moreShared,myIndex}){
-  state.hasShared=!!state.list&&(moreShared||shared?.some(Boolean))
+  const extra=list.length?extras(info.lights):[]
+  state.extra=info.sealed?[]:extra
+  state.hasShared=!!state.list&&(state.extra.length||moreShared||shared?.some(Boolean))
   state.example=!list.length&&!!selected
-  return (state.example?[selected]:list).map((ornament,i)=>({ornament,shared:shared?.[i],mine:i===myIndex}))
+  return (state.example?[selected]:list).map((ornament,i)=>({ornament,shared:shared?.[i],mine:i===myIndex})).concat(extra.map(n=>({ornament:n.ornament,shared:info.sealed?null:n}))).slice(0,capacity)
  }
  main.classList.add('previewing')
  const back=document.createElement('button')
@@ -876,26 +905,26 @@ async function sharedAlbum(after=0){
  try{
   const {shared,next}=await state.list(after)
   if(state!==preview||!marker.isConnected||!dlg.open)return
-  const entries=shared.filter(Boolean)
+  const entries=shared.filter(Boolean).concat(next?[]:state.extra)
   modal('shared','<h2 id="heading">Shared wishes</h2>'+
-   (entries.length?entries.map((n,i)=>'<button class="row" id="shared'+i+'">'+bauble(n.ornament,true)+esc(n.from)+'</button>').join(''):'<p>No shared wishes here yet.</p>')+
+   (entries.length?entries.map((n,i)=>'<button class="row" id="shared'+i+'">'+bauble(n.ornament,true)+esc(n.from)+(n.editorial?' · Little Lights':'')+'</button>').join(''):'<p>No shared wishes here yet.</p>')+
    (next?'<button id="moreShared" class="secondary">More wishes</button>':'')+
    '<button id="stayTree" class="primary">Back to the tree</button>')
+  unreadAction($('shared0')||$('moreShared')||$('stayTree'))
   entries.forEach((n,i)=>$('shared'+i).onclick=()=>sharedWish(n,after))
   if(next)$('moreShared').onclick=()=>sharedAlbum(next)
   $('stayTree').onclick=()=>dlg.close()
  }catch{if(state===preview&&marker.isConnected&&dlg.open)modal('shared','<p>Couldn’t load shared wishes. Close this window and try again.</p>')}
 }
 function sharedWish(note,after){
- preview.seen.add(note.ref)
- if(preview.actions)put(preview.readKey,[...preview.seen].slice(-2000))
- updateTree(slots);status()
- modal('shared','<div class="eyebrow">Shared wish for '+esc(gift.name)+'</div>'+
-  '<h2 id="heading">From '+esc(note.from)+'</h2>'+bauble(note.ornament)+
+ preview.seen.add(note.ref);saveOpened()
+ modal('shared','<div class="eyebrow">'+(note.editorial?'Little Lights':'Shared wish for '+esc(gift.name))+'</div>'+
+  '<h2 id="heading">'+(note.editorial?'':'From ')+esc(note.from)+'</h2>'+bauble(note.ornament)+
   '<p class="letter reviewText" dir="auto">'+esc(note.text)+'</p>'+
   '<div class="actions"><button class="primary" id="stayTree">Back to the tree</button>'+
   (after===undefined?'':'<button class="secondary" id="backShared">All shared wishes</button>')+'</div>')
  $('stayTree').onclick=()=>dlg.close()
+ unreadAction($('stayTree').parentElement,note.ref)
  if($('backShared'))$('backShared').onclick=()=>sharedAlbum(after)
 }
 function sealedWish(id){

@@ -45,7 +45,9 @@ On [Little Lights](https://christmas.anyinkling.com/), no one needs an account.
 
 ### Three optional wishes
 
-**Preview only.** One thank-you is enough to start a tree. Three optional wishes add warmth without making it look as though more people signed.
+After signing, invite friends to the same tree or choose “Send your own tree” to thank someone else. The new tree starts with blank names.
+
+One thank-you is enough to start a tree. Three optional wishes add warmth without making it look as though more people signed.
 
 Only the organiser sees <strong>Include 3 wishes from Little Lights</strong> when creating a personal or group tree. It starts on. Turn it off to skip all three, or choose <strong>Preview or personalise</strong> to rewrite, clear or restore each one.
 
@@ -82,7 +84,7 @@ New personal trees keep accepting wishes and edits after opening. Reopen the tre
 <p>We want you to be able to send a personal note without asking someone for an email address. That makes the link itself important to keep safe.</p><p>The characters after # carry access information, including key material on encrypted trees. Your browser leaves that part out of the page request. Copy the complete link and keep it out of public posts, support tickets and link shorteners. Your chat app receives the link you choose to share.</p>
 <p>There is no email lookup or identity check. The first person to claim a personal tree gets recipient access. Even the organiser could claim it first. If already claimed, use the original browser or your private recovery link. Save it somewhere safe. If you lose access to both, support cannot restore it. Before claim the organiser can resend the recipient link.</p></details>
 
-<details><summary>Who can change the three starter wishes? (Preview)</summary>
+<details><summary>Who can change the three starter wishes?</summary>
 <p>Only the organiser, when creating the tree. Friends can add their own wishes. Neither friends nor recipients can change the starter wishes.</p></details>
 
 <details><summary>Can the organiser change my words?</summary>
@@ -118,11 +120,11 @@ New personal trees keep accepting wishes and edits after opening. Reopen the tre
 
 Versions published through [Web v13](https://github.com/friedbeef1/christmas-globe/blob/162a216/LICENSE) keep their original 0BSD terms. Third-party licences remain unchanged. See [Notices](NOTICE.md).
 
-## Verify a matching v27 release
+## Verify a matching Web 201226 v5 release
 
-**Little Lights · Web · Source · 191226 v2** includes the browser sources for **Little Lights · Web · 191226 v27**. The [independent verification instructions](https://github.com/friedbeef1/christmas-globe-privacy) include checksums, a local file checker and a dependency-free command. Never give a verifier your private link.
+**Little Lights · Web · Source · 201226 v1** includes the browser sources for **Little Lights · Web · 201226 v5**. The [independent verification instructions](https://github.com/friedbeef1/christmas-globe-privacy) include checksums, a local file checker and a dependency-free command. Never give a verifier your private link.
 
-Use LF line endings and Node.js 22.13 or newer. Run these commands in a clean checkout while v27 is live.
+Use LF line endings and Node.js 22.13 or newer. Run these commands in a clean checkout while Web 201226 v5 is live.
 
 ```sh
 npm ci --ignore-scripts
@@ -134,7 +136,7 @@ The audit build checks the entire downloaded response against the pinned SHA-256
 
 The ordinary build uses locally generated piano music, a self-hosting label, a reserved analytics origin and operator-specific wording. The self-hosted Worker has its own configuration, storage names and analytics settings. A successful page comparison cannot attest to server operations or guarantee what another visitor received. A changed client could capture words and keys.
 
-## What's included in v27
+## What's included in Web 201226 v5
 
 Choose a personal tree or a group tree. On a personal tree, the organiser can read and remove private wishes even after claim on new trees. On a group tree, the organiser can review wishes and everyone with the group link can read included wishes when the tree opens. Group trees can open immediately or on Christmas Day. Approval is optional.
 
@@ -181,11 +183,13 @@ Before inviting people, check the privacy and reporting copy for your installati
 
 ### Optional analytics
 
+Sixteen daily totals help us see where people get stuck. They include opening an invitation, starting a wish, tapping to make another tree, creating one from that invitation, adding a first signed wish to an empty tree and creating a group tree. These count actions. They cannot identify individual journeys or confirm WhatsApp delivery.
+
 Analytics is disabled in a fresh installation. The only enabled browser origin in the ordinary self-hosted build is the reserved test address `https://counts.example`. Tests use invented values and intercept requests.
 
 To use your own Google Analytics property, set the origin in `web/counts.mjs` to match your HTTPS site, rebuild, and set the Worker secret `GLOBE_GA4` to your measurement ID and API secret separated by a colon. Keep the secret out of Git, browser code and configuration files. Review the notice and consent settings for your audience before enabling collection. The example counts actions by default on the configured origin, respects browser privacy signals and offers an opt-out in Help and Privacy. Only daily totals are forwarded, grouped by Malaysia time.
 
-## Privacy and limits in v27
+## Privacy and limits in Web 201226 v5
 
 Treat complete organiser, recipient, invitation, edit and recovery links as private. The recipient link goes to the first person who claims it after the server unlocks the tree. Anyone holding that link could be first. The organiser can review and remove wishes even after claim on new trees. Private wishes stay hidden from other contributors. A wish shared with everyone can be read by holders of the invitation once available. Approval is optional. Edits to approved words need fresh approval while review is on.
 

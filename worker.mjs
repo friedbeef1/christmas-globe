@@ -56,7 +56,7 @@ async function handler(request,env,ctx){
   }
   return new Response(null,{status:204,headers})
  }
- const op=u.pathname.match(/^\/api\/(report|report-status|view|claim|thanks|tree|sharedList|signers|review|requireApproval|approvalSummary|disableApproval|approve|moderate|schedule|release|gather|resolve|create|add|update|withdraw|destroy)$/)?.[1]
+ const op=u.pathname.match(/^\/api\/(report|report-status|view|claim|thanks|tree|sharedList|signers|review|requireApproval|approvalSummary|disableApproval|approve|moderate|schedule|release|renameGroup|gather|resolve|create|add|update|withdraw|destroy)$/)?.[1]
  if(!op)return json({error:'Page unavailable.'},404)
  if(method!=='POST'||request.headers.get('origin')!==u.origin||request.headers.get('content-type')!=='application/json')return denied()
  if(!request.body||Number(request.headers.get('content-length'))>16384)return json({error:'This entry is too large. Please send only your name, ornament and wish.'},413)

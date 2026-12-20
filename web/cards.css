@@ -345,3 +345,34 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
 
 .linkInfo summary{cursor:pointer;text-align:center;padding:12px 0;font:550 14px/1.4 Sans;color:#154f46}
 .linkInfo small{display:block;text-align:left}
+
+.wishActions{display:contents}
+#createFromGroup{display:none}
+.groupView .wishActions{display:flex;align-items:center;justify-content:center;gap:10px;max-width:calc(100% - 24px)}
+main.groupView footer #sendNext{border:1px solid #ffedbc66;border-radius:30px;margin:0;padding:0 17px;min-height:44px;color:#fff8e6}
+.groupView #sendNext span{text-decoration:none}
+.groupView #createFromGroup{display:flex;align-items:center;justify-content:center;gap:8px;font:600 15px Sans;color:#ffe0a4;min-height:44px;padding:0 22px;background:#251e1955;border:1px solid #ffdc91b5;border-radius:28px;margin:clamp(5px,calc(5dvh - 33px),10px) auto 0}
+#createFromGroup svg{height:19px;width:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+@media(max-width:380px),(max-height:600px){
+ main.groupView footer :is(#album,#sendNext,#createFromGroup){padding-inline:9px;font-size:13px;line-height:1.2;text-wrap:balance}
+ .groupView #createFromGroup{margin-top:4px}
+}
+@media(max-height:550px) and (min-aspect-ratio:3/4) and (max-aspect-ratio:3/2){
+ .groupView .wishActions{flex-direction:column;gap:6px;width:100%;max-width:100%}
+ main.groupView footer :is(#album,#sendNext,#createFromGroup){width:100%;font-size:12px;padding-inline:4px}
+ .groupView #createFromGroup{margin:0}
+ .groupView #createFromGroup svg{display:none}
+}
+#portal .lightCard{display:block;margin-top:16px;overflow-wrap:anywhere}
+#portal.cards .lightCard img.bauble{display:inline-block;width:36px;height:40px;vertical-align:middle;margin:0 8px 0 0}
+#portal .lightCard textarea{width:100%;margin:6px 0;padding:10px;min-height:104px;font:450 16px/1.35 Sans}
+#portal .lightCard span{display:block;text-align:right;font:550 14px Sans;color:#855321}
+
+#portal.receipt .inviteLinks{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0 16px}
+#portal.receipt .inviteLinks button.quiet{width:auto;margin:0;padding:4px;font-size:14px}
+#portal.receipt .inviteAgain{border:0;margin-bottom:0;padding-bottom:0}
+#portal.receipt .passAlong{margin:6px auto 14px;padding-top:12px}
+#portal.receipt .passAlong p{font:600 21px/1.2 Display,serif;margin:0 auto 10px;text-wrap:balance}
+#portal.receipt .passAlong button.primary{margin:0 auto}
+#portal.receipt #manageWish{margin:0 auto 4px}
+#portal.receipt #manageWish summary{font-size:15px}
