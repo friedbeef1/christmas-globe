@@ -6,12 +6,12 @@ Created by James Yeang · An Any Inkling project
 
 Someone may still remember a kindness you’ve forgotten. Little Lights gives us a little nudge to tell each other what stayed with us.
 
-[Try the sample](https://christmas.anyinkling.com/#demo) · [Send a tree](https://christmas.anyinkling.com/) · [FAQ](#faq) · [Run it locally](#run-it-locally)
+**[▶ Watch the 30-second demo on YouTube](https://youtube.com/shorts/YuGAymJtLsw)** · [Try the sample](https://christmas.anyinkling.com/#demo) · [Send a tree](https://christmas.anyinkling.com/) · [FAQ](#faq) · [Run it locally](#run-it-locally)
 
 <p align="center">
-  <img src="docs/wrapped.jpg" width="31%" alt="The wrapped sample tree with a handwritten tag for Homer">
-  <img src="docs/globe.jpg" width="31%" alt="Unwrapped snow globe with glowing ornaments on the tree">
-  <img src="docs/wish.jpg" width="31%" alt="A heart ornament opens to reveal Marge’s thank-you">
+  <a href="https://youtube.com/shorts/YuGAymJtLsw"><img src="docs/wrapped.jpg" width="31%" alt="The wrapped sample tree with a handwritten tag for Homer"></a>
+  <a href="https://youtube.com/shorts/YuGAymJtLsw"><img src="docs/globe.jpg" width="31%" alt="Unwrapped snow globe with glowing ornaments on the tree"></a>
+  <a href="https://youtube.com/shorts/YuGAymJtLsw"><img src="docs/wish.jpg" width="31%" alt="A heart ornament opens to reveal Marge’s thank-you"></a>
 </p>
 
 > “On my first day, you saved me a seat. I didn’t know anyone. Thank you for making room for me.”
