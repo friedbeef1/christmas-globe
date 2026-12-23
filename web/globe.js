@@ -750,8 +750,8 @@ function keep(){
  $('makeAnother').onclick=sendOwn
 }
 function help(){
- const title=native?esc(window.globeBuild||'Little Lights QA'): 'Little Lights · Web · 231226 v1'
- const version=native?esc(window.globeVersion||'Android'): 'Build 2026122301'
+ const title=native?esc(window.globeBuild||'Little Lights QA'): 'Little Lights · Web · 231226 v4'
+ const version=native?esc(window.globeVersion||'Android'): 'Build 2026122304'
  const about='<div class="eyebrow">Help and settings</div><h2 id="heading" style="font-size:26px">'+title+'</h2><small>'+version+'</small><small class="creatorCredit">'+creatorCredit+'</small><div class="actions"><button class="primary" id="problem">Report a problem</button></div><p><strong>'+purpose+'</strong></p><small>Someone may still remember a kindness you’ve forgotten. Little Lights gives us a little nudge to tell each other what stayed with us.</small>'
  const credit='<section class="musicCredit"><strong>Christmas lo-fi</strong><small>Tap the music note to pause, keep playing when locked, or return to normal. Background playback depends on your browser.</small><small>Created with Google Flow Music · Loops all three</small>'+songs.map(([title],i)=>'<button type="button" data-track="'+i+'" aria-label="Play '+title+'">'+title+'</button>').join('')+'</section>'
  const wrapping=!$('wrap').hidden

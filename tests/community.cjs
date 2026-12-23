@@ -127,6 +127,21 @@ const shot=async (p,id)=>{
    assert.equal(sizes.length,order.length)
    for(const size of sizes)assert.deepEqual(size,[sizes[0][0],sizes[0][1],true])
   }
+  const checkView=async(target,state)=>{
+   for(const [width,height] of [[686,650],[320,700],[1280,800],[390,844]]){
+    await target.setViewportSize({width,height})
+    await checkOrder(target,'viewTree')
+    const layout=await target.locator('.groupActions #viewTree').evaluate(button=>{
+     const text=button.querySelector('span'),icon=button.querySelector('svg')
+     const label=text.getBoundingClientRect(),glyph=icon.getBoundingClientRect()
+     return {oneLine:label.height<=parseFloat(getComputedStyle(text).lineHeight)+1,
+      aligned:glyph.right<=label.left&&Math.abs(glyph.top+glyph.height/2-label.top-label.height/2)<2,
+      fits:button.offsetHeight<=68&&button.scrollWidth<=button.clientWidth}
+    })
+    assert.deepEqual(layout,{oneLine:true,aligned:true,fits:true},mode+' group view action '+width)
+    await shot(target,mode+'-'+state+'-actions-'+width)
+   }
+  }
   await checkOrder(p,'join')
   assert.equal(await p.title(),'Our Little Circle · Little Lights')
   await shot(p,mode+'-owner')
@@ -191,6 +206,7 @@ const shot=async (p,id)=>{
   assert.equal(visitor.url(),url+'#create')
   assert.equal(await visitor.inputValue('#sender'),'')
   await visitor.goBack();await show(visitor,'#album')
+  await visitor.tap('#exitPreview');await checkView(visitor,'first')
   await visitor.close()
   await w.goto(link);await show(w,'#album')
   await shot(w,mode+'-first')
@@ -223,7 +239,8 @@ const shot=async (p,id)=>{
   await p.reload();await show(p,'#join')
   await checkOrder(p,'join')
   await shot(p,mode+'-signed')
-  await w.tap('#exitPreview');await checkOrder(w,'viewTree')
+  await w.tap('#exitPreview')
+  await checkView(w,'saved')
   await w.tap('#viewTree');await show(w,'#album')
   const other=await page(734,720);await other.goto(link);await show(other,'#album')
   const gap=()=>other.locator('#stage').tap({position:{x:65,y:120}})

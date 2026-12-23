@@ -1,3 +1,4 @@
+import {wishGlow} from './wish-glow.mjs'
 import {engrave,design} from './baubles.js'
 import * as T from 'three'
 import {flurry,snowfall} from './snow.cjs'
@@ -377,8 +378,7 @@ const opened=read.has(i)
 // Keep the original touch footprint while reducing only the glowing artwork.
 const tapScale=opened?(featured?1.03:.84):litScale
 o.scale.setScalar(opened?tapScale:tapScale*.7)
-halo.visible=!opened
-halo.material.opacity=i===hover?1:.9+.09*sin(i+time*2)
+const wave=wishGlow(halo,rad,opened,time,i,i===hover,dt===0)
 mat.uniforms.read.value=opened?1:0;mat.uniforms.shine.value=i==hover?1:0
 o.getWorldPosition(last)
 let distance=cam.position.distanceTo(last)
@@ -388,7 +388,7 @@ const radius=Math.hypot(last.x,last.z)
 if(spill){
  const side=1-T.MathUtils.smoothstep(Math.abs(depth)/radius,.08,.39)
  spill.visible=!opened&&side>0&&zoom<1
- if(spill.visible)spill.material.opacity=side*(.64+.16*sin(time*1.7))*(1-zoom)
+ if(spill.visible)spill.material.opacity=side*(.64+.16*wave)*(1-zoom)
 }
 let visible=depth>-.035-Math.max(0,sin(pitch))*.58*radius
 last.project(cam);let x=(last.x*.5+.5)*width,y=(.5-last.y*.5)*width

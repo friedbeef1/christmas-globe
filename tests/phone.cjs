@@ -61,7 +61,7 @@ const safe=e=>String(e.message).replace(/s[A-Za-z0-9_-]{32}|[a-f0-9]{32,}/g,'(pr
   if(process.env.SHOTS)await organiser.screenshot({path:process.env.SHOTS+'/'+('local')+'.png'})
   await organiser.tap('#sample');await unwrapSteps(organiser);await organiser.waitForSelector('#album')
   await organiser.tap('#album');await organiser.tap('.row >> nth=0');await organiser.waitForSelector('#back');await organiser.tap('#backList');await organiser.tap('#return')
-  await organiser.tap('#help');assert.match(await organiser.innerText('#content'),/tell each other what stayed with us/);assert.equal(await organiser.innerText('#heading'),'Little Lights · Web · Source · 231226 v1');assert.equal(await organiser.locator('#content button').first().innerText(),'Report a problem')
+  await organiser.tap('#help');assert.match(await organiser.innerText('#content'),/tell each other what stayed with us/);assert.equal(await organiser.innerText('#heading'),'Little Lights · Web · Source · 231226 v4');assert.equal(await organiser.locator('#content button').first().innerText(),'Report a problem')
   assert(await organiser.isDisabled('#usageCounts'))
   assert(!await organiser.isChecked('#usageCounts'))
   assert(await organiser.locator('#problem').evaluate(b=>b.getBoundingClientRect().bottom<=b.closest('dialog').getBoundingClientRect().bottom))

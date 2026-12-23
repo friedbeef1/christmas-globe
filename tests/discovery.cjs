@@ -4,6 +4,19 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
 const html=fs.readFileSync('public/index.html')
 const executablePath=process.env.CHROME_BIN
 ;(async()=>{
+ const {wishGlow}=await import('../web/wish-glow.mjs')
+ const halo={material:{},scale:{set(w){this.width=w}}}
+ const light=(time,dim=false,reduced=false,slot=0)=>{
+  wishGlow(halo,1,dim,time,slot,false,reduced)
+  return halo.visible?[halo.scale.width,halo.material.opacity]:null
+ }
+ const high=light(.9),low=light(2.7)
+ assert(high[0]>low[0]&&high[1]>low[1]&&low[1]>.6)
+ assert.deepEqual(light(4.5),high)
+ assert.notDeepEqual(light(.9,false,false,1),high)
+ assert.equal(light(.9,true),null)
+ assert.deepEqual(light(.9),high)
+ assert.deepEqual(light(.9,false,true),light(2.7,false,true))
  const browser=await chromium.launch({executablePath,args:['--enable-gpu',...(process.platform==='darwin'?['--use-angle=metal']:[])]})
  const errors=[]
  try{

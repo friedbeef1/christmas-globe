@@ -231,8 +231,8 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
 #portal.cards .treeLinks .quiet{width:auto}
 #portal.cards.composer #viewTree{margin:-6px auto 0}
 
-#portal.cards #viewTree{display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;color:#873427;font:600 15px/1.35 Sans;overflow-wrap:anywhere;text-underline-offset:4px;text-decoration-color:#bc7957}
-#portal.cards #viewTree::before{content:"✦";color:#aa681a;font-size:16px;flex:none}
+#portal.cards #viewTree.quiet{display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;color:#873427;font:600 15px/1.35 Sans;overflow-wrap:anywhere;text-underline-offset:4px;text-decoration-color:#bc7957}
+#portal.cards #viewTree.quiet::before{content:"✦";color:#aa681a;font-size:16px;flex:none}
 #portal.cards #viewTree[aria-busy]{opacity:.55}
 #portal.receipt .wishActions #viewTree{width:100%}
 .previewing .brand,.previewing #more,.previewing.parcel #treeRefresh{display:none}

@@ -1,11 +1,11 @@
 const fs=require('fs'),esbuild=require(process.argv[2]==='--verify'?'esbuild-audit':'esbuild')
 const audit=process.argv[2]==='--verify'
 const hash=value=>require('node:crypto').createHash('sha256').update(value).digest('hex')
-const expected='b68aa29b76450f88dffbf3315f9b64a580dd4de4b3d9893e37efaebe901dd338'
+const expected='0863ae7ac7dc11d8e3bf20b72937160d42915e87c8f57167b932c67b796c54f3'
 function soundtrack(){
  if(!audit)return require('./music.cjs')().toString('base64')
  const page=fs.readFileSync(process.argv[3])
- if(hash(page)!==expected)throw Error('The complete response differs from Web 231226 v1')
+ if(hash(page)!==expected)throw Error('The complete response differs from Web 231226 v4')
  // Reuse only the pinned non-code audio bytes, without redistributing them.
  const score=page.toString().split('<template id="score">')[1].split('</template>')[0]
  if(!/^[A-Za-z0-9+/]+=*$/.test(score))throw Error('Unexpected audio')
@@ -49,7 +49,7 @@ index=index.replace('</style>',"@font-face{font-family:Display;src:url("+data(mo
 index=index.replace('</style>',"@font-face{font-family:TagInk;src:url("+data(modules+'@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff2','font/woff2')+");font-weight:700;font-display:swap}</style>")
 let script=esbuild.buildSync({entryPoints:['web/globe.js'],bundle:true,write:false,charset:audit?'ascii':'utf8',minify:true,target:'es2020',define:{ILLUSTRATIONS:JSON.stringify(illustrations)}}).outputFiles[0].text
 if(!audit)script=script
- .replaceAll('231226 v1','Source · 231226 v1')
+ .replaceAll('231226 v4','Source · 231226 v4')
  .replaceAll('https://christmas.anyinkling.com','https://counts.example')
  .replaceAll('James’s private','the site operator’s private').replaceAll('to James.','to the site operator.').replaceAll('reached James.','reached the site operator.')
  .replaceAll('Verify this website','Verify the original website')
@@ -58,5 +58,5 @@ fs.mkdirSync('public',{recursive:true})
 const result=index.replace('/*script*/',()=>script.replace(/<\/script/gi,'<\\/script'))+'\n<!--\n'+licenses.replaceAll('--','–')+'\n-->'
 if(audit){
  if(hash(result)!==expected)throw Error('Rebuilt page mismatch '+hash(result))
- console.log('Matched complete Web 231226 v1 page from source',expected)
+ console.log('Matched complete Web 231226 v4 page from source',expected)
 }else fs.writeFileSync('public/index.html',result)
