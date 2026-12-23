@@ -1,18 +1,47 @@
+import {saveTree} from './recent.js'
 import {bauble} from './baubles.js'
 import {sharedThanks} from './thanks.js'
 import {treeLink,bindTree} from './tree.js'
-import {action,base,btn,copy,date,wishesClosed,esc,form,groupLine,primary,read,remember,share} from './cards.js'
+import {action,base,btn,copy,recipientLink,date,wishesClosed,esc,form,groupLine,primary,read,remember,share} from './cards.js'
 import {offerReminder,reminderButton} from './reminders.js'
 const $=id=>document.getElementById(id)
 
+// Start clipboard access in the tap gesture, even when WebKit needs to
+// wait for the server to confirm that there are included wishes.
+export function bindRecipientCopy(load){
+ const status=$('recipientStatus')
+ if(!status)return
+ action('copyRecipient',async()=>{
+  status.replaceChildren()
+  if($('editStatus'))$('editStatus').textContent=''
+  const ready=load().then(fresh=>{
+   if(!status.isConnected||!fresh?.gift||fresh.community)throw Error('No recipient link available.')
+   return fresh
+  })
+  const clipboard=navigator.clipboard
+  let pending
+  if(clipboard?.write&&window.ClipboardItem){
+   const data=ready.then(v=>new Blob([recipientLink(v)],{type:'text/plain'}))
+   data.catch(()=>{}) // Permission can fail before the clipboard consumes the promise.
+   try{pending=clipboard.write([new ClipboardItem({'text/plain':data})]).then(()=>true,()=>false)}
+   catch{} // Fall back to writeText or manual selection below.
+  }
+  const fresh=await ready
+  if(!status.isConnected)return
+  const success='Link copied. Paste it into a chat or email.'
+  if(pending&&await pending)status.textContent=success
+  else await copy(recipientLink(fresh),'recipientStatus',success,'Private link for '+fresh.name)
+ })
+}
+
 // Personal receipts and signed group trees share the same delivery choices.
 export function collectionActions(first=false,v={},blocked=false){
- const another=first?'':btn('anotherWish','Add another ornament','secondary','tree')
- return '<div class="groupActions">'+primary('inviteMessage',first?'Invite friends':'Invite more friends','chat')+another+(v.ongoing&&v.now>=v.when?(first||blocked?'':btn('giftMessage','Share with '+v.name,'secondary','chat')):reminderButton(true))+'</div>'
+ const another=first?'':btn('anotherWish','Add another wish','secondary','tree')
+ return '<div class="groupActions">'+primary('inviteMessage',first?'Invite friends':'Invite more friends','chat')+another+(v.ongoing&&v.now>=v.when?(first||blocked?'':btn('giftMessage','Send to '+v.name+' via WhatsApp','secondary','chat')+btn('copyRecipient','Copy link','secondary','copy')):reminderButton(true))+'</div>'
 }
 export function deliveryActions(v){
  if(wishesClosed(v))return primary('giftMessage','Share with '+v.name,'chat')
- if(v.ongoing&&v.now>=v.when)return collectionActions(false,v)
+ if(v.ongoing&&v.now>=v.when)return collectionActions(false,v)+'<div id="recipientStatus" role="status"></div>'
  return collectionActions(false,v)+btn('giftMessage',(v.immediate?'Share with ':'Share early with ')+v.name)+releaseButton(v)
 }
 function releaseButton(v){
@@ -54,7 +83,7 @@ export function manage(initial,k,{api,go,titleForTree,beginPractice,write,addOrn
   active=false
   form('Save your private link',`<p>Save this link before leaving. Without it, you may lose access to manage the tree. Anyone with it can ${v.community||v.ongoing?'review and remove wishes and ':v.moderated?'read and remove wishes before the tree is claimed and ':''}manage ${esc(v.name)}’s tree.</p>
    <div id="ownerStatus" role="status"></div>
-   ${primary('copyOwner','Copy my private link','copy')}${btn('skipOwner','Skip for now')}`,'Just for you','key','hero')
+   ${primary('copyOwner','Copy my private link','copy')}${btn('skipOwner','Continue without copying my link')}`,'Just for you','key','hero')
   action('copyOwner',copyPrivate)
   action('skipOwner',()=>{skip=true;hub()})
  }
@@ -168,7 +197,8 @@ export function manage(initial,k,{api,go,titleForTree,beginPractice,write,addOrn
     <small>${esc(timing)} ${open()?(v.gathering==='paused'?'Signing paused.':'Signing closed.'):'Anyone can forward the link.'}</small>
     ${skip?'<small>Save your private organiser link in More.</small>':''}
     <div class="groupActions">${first?primary('join','Write the first wish','tree'):primary('inviteMessage',open()?'Share the tree':'Invite more friends','chat')+
-     btn('join',open()?'View group tree':'View tree & leave a wish','secondary','tree')}
+     btn('join',open()?'View group tree':'View the tree','secondary','tree')}
+    ${!first&&!open()?btn('anotherWish','Add another wish','secondary','tree'):''}
     ${v.sealed?reminderButton(true):''}</div>${releaseButton(v)}
     ${btn('signers',waiting?'Review pending wishes ('+waiting+')':'Review wishes')}
 `,'Your group tree',v.count?'filled':'tree','hero hub')
@@ -177,6 +207,7 @@ export function manage(initial,k,{api,go,titleForTree,beginPractice,write,addOrn
    if(!first)action('inviteMessage',async()=>share(await api('view',{key:k}),true))
    bindRelease(v,k,api)
    if(v.sealed)bindOwnerReminder(v,k,api)
+   if($('anotherWish'))action('anotherWish',()=>{active=false;addOrnament(v,k)})
    action('join',()=>first?firstGroupWish(v,k):go(v.join))
    action('signers',signers)
    return
@@ -207,6 +238,11 @@ export function manage(initial,k,{api,go,titleForTree,beginPractice,write,addOrn
   if($('anotherWish'))action('anotherWish',()=>{active=false;addOrnament(v,k)})
   if($('inviteMessage'))action('inviteMessage',async()=>share(await api('view',{key:k}),true))
   if($('giftMessage'))action('giftMessage',prepare)
+  bindRecipientCopy(async()=>{
+   const fresh=await api('view',{key:k})
+   if(!fresh.count||(fresh.approvalRequired&&!fresh.approvedCount)){if($('recipientStatus')){v=fresh;hub()}return}
+   return fresh
+  })
  }
  async function add(){active=false;try{await write(v,k)}catch(e){hub();throw e}}
  function editGroup(){
@@ -277,7 +313,7 @@ export function manage(initial,k,{api,go,titleForTree,beginPractice,write,addOrn
    form('Delete '+v.name+'’s tree?',`<p>This permanently removes the tree, wishes and photos. Downloaded copies will remain.</p>
     ${primary('keepGift','Keep the tree')+btn('confirmDelete','Delete permanently')}`,'Tree settings','parcel','hero')
    action('keepGift',settings)
-   action('confirmDelete',async()=>{await api('destroy',{key:k});go('')})
+   action('confirmDelete',async()=>{await api('destroy',{key:k});saveTree(k,true);go('')})
   })
  }
  async function prepare(){

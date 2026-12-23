@@ -239,7 +239,12 @@ function addSendOwn(){
 $('shareApp').hidden=!site
 $('shareApp').onclick=()=>share(null,false,'shareApp')
 $('sendNext').onclick=sendOwn
-$('createFromGroup').onclick=()=>preview?.actions?.mine||preview?.actions?.saved?fromContributor():location.assign('/#create')
+$('createFromGroup').onclick=()=>{
+ const a=preview?.actions
+ if((a?.saved||a?.mine)&&!a.closed){leavePreview();a.invite();return}
+ if(a?.mine||a?.saved)return fromContributor()
+ location.assign('/#create')
+}
 function status(){
 $('sendNext').hidden=!site||!!preview||!!gift?.practice
 const hint=$('hint')
@@ -260,8 +265,11 @@ if(preview){
   else if(gift.sealed)hint.textContent='Wishes open 25 Dec'
   else if(!gift.notes.some(n=>n.shared&&!preview.seen.has(n.shared.ref)))hint.textContent='Tap to read again'
   const signed=!!a.mine||!!a.saved
-  const primary=a.closed||signed?a.invite:a.write
-  $('album').textContent=a.closed?'Share the tree':signed?'Invite more friends':'Leave a wish'
+  const justSigned=signed&&!a.closed
+  const primary=a.closed?a.invite:a.write
+  $('createFromGroup').querySelector('span').textContent=justSigned?'Invite more friends':'Send your own tree'
+  $('createFromGroup').querySelector('svg').style.display=justSigned?'none':''
+  $('album').textContent=justSigned?'Add another wish':a.closed?'Share the tree':'Leave a wish'
   $('album').setAttribute('aria-label',$('album').textContent)
   $('album').onclick=()=>{leavePreview();primary()}
   second.hidden=false
@@ -742,8 +750,8 @@ function keep(){
  $('makeAnother').onclick=sendOwn
 }
 function help(){
- const title=native?esc(window.globeBuild||'Little Lights QA'): 'Little Lights · Web · 201226 v5'
- const version=native?esc(window.globeVersion||'Android'): 'Build 2026122005'
+ const title=native?esc(window.globeBuild||'Little Lights QA'): 'Little Lights · Web · 231226 v1'
+ const version=native?esc(window.globeVersion||'Android'): 'Build 2026122301'
  const about='<div class="eyebrow">Help and settings</div><h2 id="heading" style="font-size:26px">'+title+'</h2><small>'+version+'</small><small class="creatorCredit">'+creatorCredit+'</small><div class="actions"><button class="primary" id="problem">Report a problem</button></div><p><strong>'+purpose+'</strong></p><small>Someone may still remember a kindness you’ve forgotten. Little Lights gives us a little nudge to tell each other what stayed with us.</small>'
  const credit='<section class="musicCredit"><strong>Christmas lo-fi</strong><small>Tap the music note to pause, keep playing when locked, or return to normal. Background playback depends on your browser.</small><small>Created with Google Flow Music · Loops all three</small>'+songs.map(([title],i)=>'<button type="button" data-track="'+i+'" aria-label="Play '+title+'">'+title+'</button>').join('')+'</section>'
  const wrapping=!$('wrap').hidden
@@ -817,6 +825,7 @@ useGiftReveal((info,data,first,load,trigger,list,readMine,actions)=>{
   state.opened=get(state.openKey,false)
   state.seen=new Set(get(state.readKey,[]))
   main.classList.add('groupView')
+  main.querySelector('footer').append($('toast'))
  }
  const selected=writer&&!editing&&portal.querySelector('input[name=ornament]:checked')?.value
  function designs({ornaments:list,shared,moreShared,myIndex}){
@@ -877,6 +886,7 @@ function leavePreview(){
  const {stop,trigger,scroll,actions}=preview
  if(actions){
   main.classList.remove('groupView')
+  $('toast').hidden=true;main.append($('toast'))
   $('sendNext').querySelector('span').textContent='Send your own tree'
   $('sendNext').onclick=sendOwn
  }

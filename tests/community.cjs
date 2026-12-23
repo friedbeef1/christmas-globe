@@ -37,6 +37,67 @@ const shot=async (p,id)=>{
   return p
  }
  try{
+ // One organiser and one guest each sign three times on the same phone-sized tree.
+ {
+  const owner=await page(360,740), guest=await page(320,700)
+  await owner.goto(url);await owner.tap('#startTree');await owner.tap('#forAll')
+  await owner.uncheck('#addLights');await owner.fill('#sender','Jo');await owner.fill('#group','Our Circle')
+  await owner.tap('#make')
+  const reachable=async(p,id)=>{
+   const el=p.locator(id)
+   await el.scrollIntoViewIfNeeded()
+   assert(await el.evaluate(b=>{
+    const r=b.getBoundingClientRect()
+    return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&b.scrollWidth<=b.clientWidth+1&&
+     b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+   }),id+' fits and accepts taps')
+  }
+  const words=[]
+  for(const p of [owner,guest]){
+   const name=p===owner?'Jo':'Sam', repeat=p===owner?'#anotherWish':'#album'
+   if(p===guest){
+    await owner.tap('#inviteMessage');await owner.tap('#copyMessage')
+    await guest.goto(await owner.evaluate(()=>window.copied.split('\n').at(-1)))
+    await guest.tap('#album');await guest.fill('#author',name)
+   }
+   await show(p,'#author')
+   const same=p.url()
+   for(let i=1;i<=3;i++){
+    if(i>1)await p.tap(repeat)
+    await show(p,'#author')
+    assert.equal(await p.inputValue('#author'),name)
+    assert.equal(await p.inputValue('#text'),'')
+    words.push(name+' memory '+i)
+    await p.fill('#text',words.at(-1));await p.tap('#review');await p.tap('#submitNote')
+    if(p===owner&&i===1){
+     await show(p,'#skipOwner');assert.equal(await text(p,'#skipOwner'),'Continue without copying my link')
+     await p.tap('#skipOwner')
+    }
+    await show(p,repeat)
+    assert.equal(await text(p,repeat),'Add another wish')
+    await reachable(p,repeat);await shot(p,name+i)
+    if(p===guest)assert(await p.evaluate(()=>{
+     const toast=document.getElementById('toast')
+     const buttons=['album','sendNext','createFromGroup'].map(id=>document.getElementById(id).getBoundingClientRect())
+     return buttons.every(r=>r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&(toast.hidden||r.top>=toast.getBoundingClientRect().bottom))
+    }),'saved confirmation clears all three buttons')
+    assert.equal(p.url(),same)
+   }
+   await p.reload();await show(p,repeat)
+   if(p===owner){await p.tap('#join');await show(p,'#album')}
+   await p.tap('#sendNext');await show(p,'#shared0')
+   const found=[]
+   for(let i=0;i<words.length;i++){
+    await p.tap('#shared'+i);await show(p,'.reviewText')
+    found.push(await text(p,'.reviewText'));await p.tap('#backShared')
+   }
+   assert.deepEqual(found.sort(),[...words].sort())
+
+   if(p===owner){await p.goto(same);await show(p,'#inviteMessage')}
+  }
+  await owner.close();await guest.close()
+  console.log('PASS three consecutive organiser and guest wishes each, names, phone buttons and all texts after refresh')
+ }
  for(const mode of ['now','christmas']){
   day=Date.UTC(2026,11,19)
   const scheduled=mode==='christmas'
@@ -57,11 +118,13 @@ const shot=async (p,id)=>{
   await p.tap('#skipOwner');await show(p,'#inviteMessage')
   const checkOrder=async(page,view)=>{
    const ids=await page.locator('#portal button:visible').evaluateAll(nodes=>nodes.map(n=>n.id))
-   assert.deepEqual(ids.slice(0,scheduled?3:2),['inviteMessage',view,...(scheduled?['remind']:[])])
+   if(await page.isVisible('.groupReceipt'))assert.equal(ids.shift(),'sendGroup')
+   const order=['inviteMessage',view,...(view==='join'?['anotherWish']:[]),...(scheduled?['remind']:[])]
+   assert.deepEqual(ids.slice(0,order.length),order)
    assert.equal(ids.includes('remind'),scheduled)
    if(scheduled)assert.equal(await page.innerText('#remind'),'Remind me on Christmas Day')
    const sizes=await page.locator('.groupActions button').evaluateAll(nodes=>nodes.map(b=>[b.offsetWidth,b.offsetHeight,!!b.querySelector('svg path')]))
-   assert.equal(sizes.length,scheduled?3:2)
+   assert.equal(sizes.length,order.length)
    for(const size of sizes)assert.deepEqual(size,[sizes[0][0],sizes[0][1],true])
   }
   await checkOrder(p,'join')
@@ -154,7 +217,8 @@ const shot=async (p,id)=>{
   await w.tap('#submitNote');await show(w,'#album')
   await shot(w,mode+'-saved')
   assert.equal(await w.title(),'Our Little Circle 2 · Little Lights')
-  assert.equal(await w.innerText('#album'),'Invite more friends')
+  assert.equal(await w.innerText('#album'),'Add another wish')
+  assert.equal(await w.innerText('#createFromGroup'),'Invite more friends')
   assert(!db.prepare('select body from notes where owner=?').get(g.owner).body.includes('snowman'))
   await p.reload();await show(p,'#join')
   await checkOrder(p,'join')
@@ -216,6 +280,9 @@ const shot=async (p,id)=>{
   await w.tap('#exitPreview');await w.tap('#mine0');await w.fill('#text','An edited wish')
   await w.tap('#review');await w.tap('#submitNote');await show(w,'#album')
   assert.equal(call('tree',{key:g.invite}).ornaments.length,0)
+  await w.tap('#exitPreview');await w.tap('#sendGroup');await show(w,'#sender')
+  assert.equal(await w.inputValue('#sender'),'Lee')
+  assert.equal(await w.inputValue('#name'),'')
   await p.tap('#more');await p.tap('#toggleSigning')
   await p.waitForSelector('#more');await other.reload();await show(other,'#album')
   assert.equal(await other.innerText('#album'),'Share the tree')

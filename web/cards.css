@@ -215,7 +215,8 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
 #portal.receipt .inviteAgain .primary{margin:0 auto 4px}
 #portal.receipt .inviteAgain small{display:block;margin:6px auto 0;max-width:32ch}
 #portal.receipt #inviteStatus:not(:empty){font-size:14px;margin-bottom:10px}
-#portal.receipt:has(.inviteAgain) .passAlong .primary{background:transparent;color:#813729;border:1px solid #c7a586}
+#portal.receipt .inviteAgain .secondary{margin:0 auto 6px;font-size:15px}
+#portal.landing .labelPaper p span{display:block;font-size:13px;text-wrap:balance;margin-top:4px}
 #portal.receipt:has(.inviteAgain) .excerpt{max-height:4.4em}
 #portal.receipt #copyEdit{min-height:46px;gap:7px;margin:14px auto 4px}
 #portal.receipt #copyEdit.secondary{padding:9px 18px;width:auto}
@@ -338,15 +339,18 @@ dialog:has(#draft)[open]{animation:none;width:min(430px,calc(100vw - 32px))}
 }
 #portal.cards .groupActions{display:grid;grid-auto-rows:1fr;gap:9px;margin:18px auto 4px}
 #portal.cards .groupActions > button:is(.primary,.secondary,#remind){
- display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;
- margin:0;padding:7px 8px;gap:7px;font:650 15px/1.25 Sans;text-wrap:balance
+ display:grid;grid-template-columns:20px minmax(0,205px);align-items:center;justify-content:center;text-align:left;width:100%;min-height:54px;
+ margin:0;padding:7px 12px;gap:10px;font:650 15px/1.25 Sans;text-wrap:balance
 }
+#portal.cards .groupActions > button span{min-width:0;overflow-wrap:anywhere;text-align:left;text-wrap:pretty}
+#portal.cards #recipientStatus:not(:empty){margin:12px auto;color:#104c40;font:600 14px/1.4 Sans}
 #portal.cards .groupActions svg{width:19px;height:19px;flex-shrink:0}
 
 .linkInfo summary{cursor:pointer;text-align:center;padding:12px 0;font:550 14px/1.4 Sans;color:#154f46}
 .linkInfo small{display:block;text-align:left}
 
 .wishActions{display:contents}
+.groupView footer #toast{bottom:100%;margin-bottom:4px}
 #createFromGroup{display:none}
 .groupView .wishActions{display:flex;align-items:center;justify-content:center;gap:10px;max-width:calc(100% - 24px)}
 main.groupView footer #sendNext{border:1px solid #ffedbc66;border-radius:30px;margin:0;padding:0 17px;min-height:44px;color:#fff8e6}
@@ -376,3 +380,15 @@ main.groupView footer #sendNext{border:1px solid #ffedbc66;border-radius:30px;ma
 #portal.receipt .passAlong button.primary{margin:0 auto}
 #portal.receipt #manageWish{margin:0 auto 4px}
 #portal.receipt #manageWish summary{font-size:15px}
+
+/* Keep both sharing actions in reach on shorter phones. */
+@media(max-width:540px) and (max-height:815px){
+ #content:has(#draft){padding:48px 18px 12px}
+ #content:has(#draft) .art,#content:has(#draft) .eyebrow{display:none}
+ #content:has(#draft) h2{font-size:32px;margin:3px auto 9px}
+ #content #draft{font-size:16px;line-height:1.35;padding:8px 2px}
+ #content:has(#draft) small{margin:6px auto;line-height:1.32}
+ #content:has(#draft) .send button.primary{margin-top:6px;min-height:48px}
+}
+#content .copyChoices{display:flex;align-items:center;justify-content:space-evenly;flex-wrap:wrap}
+#content .copyChoices button.quiet{width:auto;padding:4px 8px;margin:0;min-height:46px}

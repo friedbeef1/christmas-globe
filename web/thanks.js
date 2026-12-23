@@ -1,4 +1,4 @@
-import {btn,copy,esc,openWhatsApp,primary} from './cards.js'
+import {nativeShare,btn,copy,esc,openWhatsApp,primary} from './cards.js'
 
 const $=id=>document.getElementById(id)
 
@@ -16,20 +16,20 @@ export function offerThanks(gift,modal,back){
  const heading=$('heading')
  heading.insertAdjacentHTML('afterend',btn('thankAll',gift.thankYou?'Your thank-you to everyone':'Thank everyone','secondary'))
  const sample=gift.sampleThanks
- const shareActions='<div class="send">'+primary('shareThanks','Share on WhatsApp','chat')+
+ const shareActions='<div class="send">'+primary('shareThanks',nativeShare?'Share thank-you…':'Share on WhatsApp',nativeShare?'share':'chat')+
   btn('copyThanks','Copy thank-you')+'<div id="thanksStatus" role="status"></div></div>'
  function bindShare(readText){
   const signed=()=>readText()+'\n\n— '+gift.name
   $('shareThanks').onclick=()=>{
    const status=$('thanksStatus')
-   status.textContent='If WhatsApp didn’t open, copy your thank-you and paste it into the chat.'
-   openWhatsApp(signed(),sample||gift.immediate?null:'whatsapp_thanks')
+   if(!nativeShare)status.textContent='If WhatsApp didn’t open, copy your thank-you and paste it into the chat.'
+   openWhatsApp(signed(),sample||gift.immediate?null:'whatsapp_thanks',status)
   }
   $('copyThanks').onclick=()=>copy(signed(),'thanksStatus','Thank-you copied with your name.','Your thank-you')
  }
  function posted(){
   modal('thanks','<div class="eyebrow">For everyone</div><h2 id="heading">'+(sample?'Sample thank-you':'Your thank-you')+'</h2>'+
-   sharedThanks(gift)+'<small>'+(sample?'This preview stays here. WhatsApp opens a real draft.':'Anyone who reopens the invitation can see this. No notifications were sent.')+'</small>'+
+   sharedThanks(gift)+'<small>'+(sample?'This preview stays here. Sharing opens a real draft.':'Anyone who reopens the invitation can see this. No notifications were sent.')+'</small>'+
    shareActions+btn('reviseThanks','Edit thank-you')+btn('removeThanks','Remove')+
    '<div class="actions">'+btn('thanksDone','Done','secondary')+'</div>')
   bindShare(()=>gift.thankYou)
@@ -63,7 +63,7 @@ export function offerThanks(gift,modal,back){
  function write(){
   const editing=!!gift.thankYou
   modal('thanks','<div class="eyebrow">From '+esc(gift.name)+'</div><h2 id="heading">Thank everyone</h2>'+
-   '<p id="thanksAudience">Choose who to thank in WhatsApp, then tap Send. Repeat for separate chats. Only your note and name are included.</p>'+
+   '<p id="thanksAudience">Choose who to thank in your chat app, then tap Send. Repeat for separate chats. Only your note and name are included.</p>'+
    '<textarea dir="auto" aria-label="Your thank-you" id="thanksText" aria-describedby="thanksAudience" maxlength="500" rows="4" placeholder="What did their wishes mean to you?"></textarea>'+
    (sample?'<small>Sample tree · WhatsApp opens a real draft.</small>':'')+shareActions+
    '<div class="invitationOption">'+btn('postThanks',sample?'Preview invitation post':editing?'Update invitation post':'Post on the invitation')+

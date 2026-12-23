@@ -1,3 +1,4 @@
+import {saveTree} from './recent.js'
 import {lights} from './lights.js'
 import {bauble} from './baubles.js'
 import {count as recordAction} from './counts.mjs'
@@ -5,7 +6,7 @@ import {action,btn,date,esc,form,local,primary,read,remember,yearOf} from './car
 import {icon} from './icons.js'
 const $=id=>document.getElementById(id)
 
-export async function create({api,go,key,rememberEdits,practiceData,beginPractice},resume=false,personal=false,preset=null){
+export async function create({api,go,key,rememberEdits,practiceData,beginPractice},resume=false,personal=false,preset=null,signature=''){
  const pendingKey=personal?'pending-personal':'pending-create'
  const old=practiceData()
  const home=(resume&&old?.zone)||Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Kuala_Lumpur'
@@ -28,6 +29,8 @@ export async function create({api,go,key,rememberEdits,practiceData,beginPractic
  <p id="dateLabel" aria-live="polite"></p>
  ${local?'<small>Local preview. Use sample names.</small>':''}
   ${personal?'':'<small id="personalReview">You can review and remove wishes even after opening. Friends see this before signing.</small><small id="confirmGroup"></small>'}
+ <label class="usageChoice"><input type="checkbox" id="recoverTree" aria-describedby="recoveryInfo" checked><span>Remember this tree in this browser</span></label>
+ <small id="recoveryInfo">Anyone using this browser can manage it. Turn off on shared devices. Keep your private organiser link as a backup.</small>
  ${primary('make','Create a tree')}
  ${personal?'':btn('inviteFirst','Invite friends first')}
  ${btn('practice',old?'Resume practice':'Try a practice tree')}
@@ -91,7 +94,7 @@ export async function create({api,go,key,rememberEdits,practiceData,beginPractic
  $('groupMode').onchange=schedule
  const blank=()=>!['name','sender','group'].some(id=>$(id).value.trim())
  const make=$('make')
- const controls=['addLights',...lights.flatMap((_,i)=>['light'+i,'restore'+i]),'sender','name','group','zone','practice','home','groupMode',...(personal?[]:['forOne','forAll','inviteFirst'])]
+ const controls=['recoverTree','addLights',...lights.flatMap((_,i)=>['light'+i,'restore'+i]),'sender','name','group','zone','practice','home','groupMode',...(personal?[]:['forOne','forAll','inviteFirst'])]
  if(old){
   const label=()=>{
    const name=$('name').value.trim(),sender=$('sender').value.trim()
@@ -154,6 +157,7 @@ export async function create({api,go,key,rememberEdits,practiceData,beginPractic
     make.textContent='Checking your tree…'
     result=await api('create',data)
    }
+   if($('recoverTree')?.checked&&!saveTree(result.owner))alert('This browser can’t remember your tree. Save your private organiser link before leaving.')
    remember(pendingKey,null)
    recordAction('trees_created')
    if(together)recordAction('group_creations')
@@ -223,4 +227,8 @@ export async function create({api,go,key,rememberEdits,practiceData,beginPractic
   }else $('groupMode').value=pending.community
   audience(true)
  }else schedule()
+ if(signature&&!pending&&!resume&&!preset){
+  $('sender').value=signature
+  signatures()
+ }
 }

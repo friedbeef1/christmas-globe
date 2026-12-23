@@ -35,8 +35,10 @@ export function count(action){
 }
 
 // A boolean on the new history entry is enough for attribution. Never copy the invitation.
-export function fromContributor(){
+export function fromContributor(start){
  count('contributor_taps')
  history.pushState({contributor:true},'','/#create')
+ if(start)return start()
  location.reload()
+
 }

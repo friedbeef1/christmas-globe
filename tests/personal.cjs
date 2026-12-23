@@ -19,7 +19,7 @@ const executablePath=process.env.CHROME_BIN
  try{
   await p.goto(base)
   await p.waitForSelector('#startTree')
-  assert.equal(await p.locator('#portal .primary').innerText(),'Send your own tree')
+  assert.equal(await p.locator('#portal .primary').innerText(),'Make a free tree')
   assert.equal(await p.getByText('Create with friends').count(),0)
   await p.tap('#startTree');await p.waitForSelector('#sender')
   assert.equal(await p.innerText('#forOne'),'Someone special')

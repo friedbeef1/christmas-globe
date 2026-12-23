@@ -280,7 +280,7 @@ const shot=async (p,id)=>{
  // Re-inviting must carry the signing link, never a wish, a management
  // credential, the editor link, the original sender or a blank new tree.
  const forward=async()=>{
-  assert.equal(await w.locator('#portal .primary').first().getAttribute('id'),'inviteFriends')
+  assert.equal(await w.locator('#portal .primary').first().getAttribute('id'),'newTree')
   await w.evaluate(()=>window.intent=null)
   await tap(w,'#inviteFriends')
   await w.waitForFunction(()=>!!window.intent)
@@ -299,6 +299,8 @@ const shot=async (p,id)=>{
  assert.equal(await forward(),inviteAgain)
  await tap(w,'#copyInvitation');await show(w,'#copyInvitation:enabled')
  assert.equal(await w.evaluate(()=>window.copied),inviteAgain)
+ await tap(w,'#copyInviteLink');await show(w,'#copyInviteLink:enabled')
+ assert.equal(await w.evaluate(()=>window.copied),inviteAgain.split('\n').at(-1))
  await w.evaluate(()=>window.block=true);await tap(w,'#copyInvitation')
  assert.equal(await w.inputValue('#manualCopy'),inviteAgain)
  await w.evaluate(()=>window.block=false)
@@ -339,7 +341,7 @@ const shot=async (p,id)=>{
  assert.equal(await text(p,'.signers li'),'Mei')
  assert(!/Revised wish|lake|cabin/.test(await text(p,'#portal')))
  await tap(p,'#backHub');await show(p,'#giftMessage')
- await tap(w,'#newTree');await show(w,'#sender');assert.equal(await w.inputValue('#name'),'');assert.equal(await w.inputValue('#sender'),'')
+ await tap(w,'#newTree');await show(w,'#sender');assert.equal(await w.inputValue('#name'),'');assert.equal(await w.inputValue('#sender'),'Mei')
  const g=await page();await g.goto(url+'#'+gift);await show(g,'#countdown');await shot(g,'locked');assert(!call('view',{key:giftKey}).notes)
  await g.setViewportSize({width:690,height:768});await g.waitForTimeout(400)
  assert(await g.isVisible('#countdown')&&!await g.isVisible('#unseal')&&!await g.isVisible('#album'))
@@ -409,11 +411,11 @@ const shot=async (p,id)=>{
  await waiting.locator('#remind').scrollIntoViewIfNeeded();await shot(waiting,'remind-small')
  day=when
  await show(waiting,'#giftMessage.secondary')
- assert.equal(await text(waiting,'#giftMessage'),'Share with June')
+ assert.equal(await text(waiting,'#giftMessage'),'Send to June via WhatsApp')
  assert.equal(await waiting.locator('#remind,#inviteMessage').count(),1)
  await shot(waiting,'midnight');await waiting.close()
  await show(solo,'#giftMessage.secondary')
- assert.equal(await text(solo,'#giftMessage'),'Share with Rae')
+ assert.equal(await text(solo,'#giftMessage'),'Send to Rae via WhatsApp')
  assert.equal(await solo.locator('#remind').count(),0)
  assert.equal(await text(solo,'#editWish'),'Edit wish')
  assert.equal(await text(solo,'#returnOwner'),'Manage tree')

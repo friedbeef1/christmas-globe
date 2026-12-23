@@ -15,27 +15,29 @@ export function groupPrivacy(v){
  <li>Your device encrypts your words. The database alone can’t unlock them.</li></ul>
  </details></div>`
 }
-export async function groupPage(v,join,{api,go,edits,write,forget},saved){
+export async function groupPage(v,join,{api,go,edits,write,forget,start},saved){
  const closed=wishesClosed(v), mine=edits(join)
  const waiting=saved?.approvalRequired&&!saved.approved
  const prompt=v.sealed?'Wishes open on '+date(v)+'.':'Anyone with this link can read the wishes now.'
  const state=closed?(v.gathering==='paused'?'Signing is paused.':'Signing has closed.'):v.approvalRequired?'The organiser reviews new wishes.':''
  form(v.name,`<p class="groupStatus">${esc(prompt)} ${esc(state)}</p>
  ${saved?'<div class="groupReceipt">'+bauble(saved.ornament,true)+'<p>'+(waiting?'Your wish is waiting for review.':'Your wish is on the tree.')+'</p></div>':''}
- <div class="groupActions">${primary('inviteMessage',closed?'Share the tree':'Invite more friends','chat')}
+ ${saved?'<div class="passAlong"><p>Who else would you like to thank?</p>'+primary('sendGroup','Make a tree for someone','tree')+'</div>':''}
+ <div class="groupActions">${(saved?(id,label,icon)=>btn(id,label,'secondary',icon):primary)('inviteMessage',closed?'Share the tree':'Invite more friends','chat')}
  ${btn('viewTree','View the tree','secondary','tree')}
  ${v.sealed?reminderButton(true):''}</div>
- ${closed?'':btn('join',mine.length?'Leave another wish':'Leave a wish')}
+ ${closed?'':btn('join',mine.length||saved?'Add another wish':'Leave a wish','secondary','tree')}
  ${mine.map((_,i)=>btn('mine'+i,(closed?'View':'Edit')+' my wish'+(mine.length>1?' '+(mine.length-i):''))).join('')}
- ${btn('sendGroup','Send your own tree')}`,'Our group tree','','hero')
+ ${saved?'':btn('sendGroup','Send your own tree')}`,'Our group tree','','hero')
  action('inviteMessage',async()=>share({...await api('view',{key:join}),join},true))
  if(v.sealed)action('remind',()=>offerReminder(v,join))
- action('sendGroup',()=>mine.length?fromContributor():go('create'))
+ action('sendGroup',()=>saved||mine.length?fromContributor(saved?start:null):go('create'))
  const compose=async edit=>{
   const key=edit||join
   try{
    const fresh=await api('view',{key})
    if(!edit&&wishesClosed(fresh))return go(join)
+   if(!edit&&saved)fresh.note={from:saved.from}
    write(fresh,key,join)
   }catch(error){
    if(edit&&error.status===404){forget(join,edit);return go(join)}
@@ -46,7 +48,7 @@ export async function groupPage(v,join,{api,go,edits,write,forget},saved){
  mine.forEach((edit,i)=>action('mine'+i,()=>compose(edit)))
  const trigger=$('viewTree')
  const show=()=>groupGlobe(v,join,api,trigger,{
-  saved,waiting,closed,paused:v.gathering==='paused',mine:mine.length,
+  saved,waiting,create:()=>$('sendGroup').click(),closed,paused:v.gathering==='paused',mine:mine.length,
   invite:()=>$('inviteMessage').click(),write:()=>$('join').click(),
   remind:()=>$('remind').click()
  })

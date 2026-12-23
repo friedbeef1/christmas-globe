@@ -120,11 +120,11 @@ New personal trees keep accepting wishes and edits after opening. Reopen the tre
 
 Versions published through [Web v13](https://github.com/friedbeef1/christmas-globe/blob/162a216/LICENSE) keep their original 0BSD terms. Third-party licences remain unchanged. See [Notices](NOTICE.md).
 
-## Verify a matching Web 201226 v5 release
+## Verify a matching Web 231226 v1 release
 
-**Little Lights · Web · Source · 201226 v1** includes the browser sources for **Little Lights · Web · 201226 v5**. The [independent verification instructions](https://github.com/friedbeef1/christmas-globe-privacy) include checksums, a local file checker and a dependency-free command. Never give a verifier your private link.
+**Little Lights · Web · Source · 231226 v1** includes the browser sources for **Little Lights · Web · 231226 v1**. The [independent verification instructions](https://github.com/friedbeef1/christmas-globe-privacy) include checksums, a local file checker and a dependency-free command. Never give a verifier your private link.
 
-Use LF line endings and Node.js 22.13 or newer. Run these commands in a clean checkout while Web 201226 v5 is live.
+Use LF line endings and Node.js 22.13 or newer. Run these commands in a clean checkout while Web 231226 v1 is live.
 
 ```sh
 npm ci --ignore-scripts
@@ -136,7 +136,9 @@ The audit build checks the entire downloaded response against the pinned SHA-256
 
 The ordinary build uses locally generated piano music, a self-hosting label, a reserved analytics origin and operator-specific wording. The self-hosted Worker has its own configuration, storage names and analytics settings. A successful page comparison cannot attest to server operations or guarantee what another visitor received. A changed client could capture words and keys.
 
-## What's included in Web 201226 v5
+## What's included in Web 231226 v1
+
+Choose **Add another wish** to hang more ornaments on the same tree. Your name stays filled in and earlier wishes stay put. You can share or copy the link and return to recent trees in the same browser.
 
 Choose a personal tree or a group tree. On a personal tree, the organiser can read and remove private wishes even after claim on new trees. On a group tree, the organiser can review wishes and everyone with the group link can read included wishes when the tree opens. Group trees can open immediately or on Christmas Day. Approval is optional.
 
@@ -153,7 +155,7 @@ npm ci
 npm run dev
 ```
 
-Open [the local site](http://127.0.0.1:7897/). Use **Try a sample** to unwrap a complete tree. For a group tree, add the first wish and open the invitation in a different browser profile. Both tree types open immediately by default. Choose Christmas Day to schedule a surprise. Local links only work on your machine. Use invented wishes while testing.
+Open [the local site](http://127.0.0.1:7897/). Use **See an example** to unwrap a complete tree. For a group tree, add the first wish and open the invitation in a different browser profile. Both tree types open immediately by default. Choose Christmas Day to schedule a surprise. Local links only work on your machine. Use invented wishes while testing.
 
 The build creates an HTML page and three share previews. The Worker handles sharing, storage and the Christmas lock, so serve it with the included local server. Restart the dev command after changing browser code.
 
@@ -169,7 +171,7 @@ The build creates an HTML page and three share previews. The Worker handles shar
 Run `npm run test:unit` for the service and encryption tests. To run the full suite, leave the local server running, then use another terminal in this directory.
 
 ```sh
-npx playwright-core install chromium
+npx playwright-core install chromium webkit
 npm test
 ```
 
@@ -189,7 +191,7 @@ Analytics is disabled in a fresh installation. The only enabled browser origin i
 
 To use your own Google Analytics property, set the origin in `web/counts.mjs` to match your HTTPS site, rebuild, and set the Worker secret `GLOBE_GA4` to your measurement ID and API secret separated by a colon. Keep the secret out of Git, browser code and configuration files. Review the notice and consent settings for your audience before enabling collection. The example counts actions by default on the configured origin, respects browser privacy signals and offers an opt-out in Help and Privacy. Only daily totals are forwarded, grouped by Malaysia time.
 
-## Privacy and limits in Web 201226 v5
+## Privacy and limits in Web 231226 v1
 
 Treat complete organiser, recipient, invitation, edit and recovery links as private. The recipient link goes to the first person who claims it after the server unlocks the tree. Anyone holding that link could be first. The organiser can review and remove wishes even after claim on new trees. Private wishes stay hidden from other contributors. A wish shared with everyone can be read by holders of the invitation once available. Approval is optional. Edits to approved words need fresh approval while review is on.
 
