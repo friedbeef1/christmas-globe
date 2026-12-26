@@ -47,7 +47,7 @@ export function offerReminder(v,route){
  const sheet=$('sheet')
  const title=v.community?'Open our group tree':owner?'Remember to share':'Remember to open'
  const prompt=v.community?'Come back to read everyone’s wishes together.':owner?'Share the tree or tell '+v.name+' their wishes are ready.':'Come back to read your Christmas wishes.'
- const missing=owner?'Keep your private organiser link.':'Keep the original message.'
+ const missing=owner?'Keep your private organiser link to send the tree later.':'Keep the original message.'
  $('content').innerHTML='<section id="calendar">'+
   '<div class="eyebrow">Just for you</div><h2 id="heading">'+title+'</h2>'+
   '<div class="calendarDate"><strong>25 December '+yearOf(v)+'</strong><span>9 am · '+esc(zoneName(v))+'</span></div>'+

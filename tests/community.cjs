@@ -115,7 +115,7 @@ const shot=async (p,id)=>{
   assert.equal(await p.inputValue('#author'),'Sam')
   assert.equal(await p.locator('#backGroup,#backHub,#inviteMessage').count(),0)
   await p.fill('#text','The first memory');await p.tap('#review');await p.tap('#submitNote')
-  await p.tap('#skipOwner');await show(p,'#inviteMessage')
+  await show(p,'#copyOwner');assert.match(await text(p,'#portal'),/send the tree to your group.*Give the tree/);await p.tap('#skipOwner');await show(p,'#inviteMessage')
   const checkOrder=async(page,view)=>{
    const ids=await page.locator('#portal button:visible').evaluateAll(nodes=>nodes.map(n=>n.id))
    if(await page.isVisible('.groupReceipt'))assert.equal(ids.shift(),'sendGroup')

@@ -51,6 +51,7 @@ const url='https://globe.example/'
   await p.tap('#make');await p.fill('#text','Thank you for the walk.')
   await p.tap('#review');await p.tap('#submitNote');await p.tap('#copyRecipient')
   await p.waitForSelector('#recipientStatus:not(:empty)')
+  assert.match(await p.innerText('#portal'),/send the tree to Sam.*Give the tree/)
   const direct=await p.evaluate(()=>window.copied)
   assert(direct.startsWith(url+'?open#')&&!direct.includes('\n')&&!direct.includes(new URL(p.url()).hash))
   assert.equal(await p.innerText('#giftMessage'),'Give the tree')

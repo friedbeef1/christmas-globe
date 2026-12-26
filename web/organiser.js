@@ -4,6 +4,10 @@ import {sharedThanks} from './thanks.js'
 import {treeLink,bindTree} from './tree.js'
 import {action,base,btn,copy,recipientLink,date,wishesClosed,esc,form,groupLine,primary,read,remember,share} from './cards.js'
 import {offerReminder,reminderButton} from './reminders.js'
+export function organiserHint(v){
+ const who=v.community?'your group':esc(v.name)
+ return `Save your private organiser link. You’ll need it to come back and send the tree to ${who}. Keep it to yourself. Use “Give the tree” to share.`
+}
 const $=id=>document.getElementById(id)
 
 // Start clipboard access in the tap gesture, even when WebKit needs to
@@ -84,7 +88,7 @@ export function manage(initial,k,{api,go,titleForTree,beginPractice,write,addOrn
  const row=(title,id,label)=>`<div class="option"><span>${title}</span>${btn(id,label)}</div>`
  function access(){
   active=false
-  form('Save your private link',`<p>Save this link before leaving. Without it, you may lose access to manage the tree. Anyone with it can ${v.community||v.ongoing?'review and remove wishes and ':v.moderated?'read and remove wishes before the tree is claimed and ':''}manage ${esc(v.name)}’s tree.</p>
+  form('Save your private link',`<p>${organiserHint(v)}</p><small>Anyone with this link can ${v.community||v.ongoing?'review and remove wishes and ':v.moderated?'read and remove wishes before the tree is claimed and ':''}manage this tree.</small>
    <div id="ownerStatus" role="status"></div>
    ${primary('copyOwner','Copy my private link','copy')}${btn('skipOwner','Continue without copying my link')}`,'Just for you','key','hero')
   action('copyOwner',copyPrivate)
@@ -95,7 +99,7 @@ export function manage(initial,k,{api,go,titleForTree,beginPractice,write,addOrn
   const ok=await copy(base+k,'ownerStatus','Private link copied.','Private organiser link. Keep this just for you.')
   if(!target.isConnected||!ok)return
   skip=false
-  form('Private link copied',`<p>Paste it into your private notes before copying anything else. Keep it just for you.</p><div id="ownerStatus" role="status"></div>
+  form('Private link copied',`<p>Paste it into your private notes before copying anything else. Open it later and choose “Give the tree”. Keep this link private.</p><div id="ownerStatus" role="status"></div>
    ${primary('continueGift','Continue to '+v.name+'’s tree')+btn('copyOwner','Copy again')}`,'Just for you','key','hero')
   action('copyOwner',copyPrivate);action('continueGift',hub)
  }
@@ -198,7 +202,7 @@ export function manage(initial,k,{api,go,titleForTree,beginPractice,write,addOrn
    const timing=v.sealed?'Wishes open on '+date(v)+'.':'Everyone with the link can read the wishes now.'
    form(v.name,`<p id="total">${esc(caption)}</p>
     <small>${esc(timing)} ${open()?(v.gathering==='paused'?'Signing paused.':'Signing closed.'):'Anyone can forward the link.'}</small>
-    ${skip?'<small>Save your private organiser link in More.</small>':''}
+    ${skip?'<small>Save your organiser link in More so you can send the tree later.</small>':''}
     <div class="groupActions">${first?primary('join','Write the first wish','tree'):primary('giveGroup','Give the tree','tree')+btn('inviteMessage',open()?'Share the tree':'Invite more friends','secondary','chat')+
      btn('join',open()?'View group tree':'View the tree','secondary','tree')}
     ${!first&&!open()?btn('anotherWish','Add another wish','secondary','tree'):''}
@@ -225,7 +229,7 @@ export function manage(initial,k,{api,go,titleForTree,beginPractice,write,addOrn
    ${blocked?'<small>Nothing approved yet. '+esc(v.name)+' can open the tree once you approve a wish.</small>':waiting?'<small>'+v.approvedCount+' approved. Pending wishes stay hidden until approved.</small>':''}
    ${sharedThanks(v)}<div class="treeLinks">${treeLink}</div>
    ${open()&&!v.immediate&&!v.released&&!blocked?'<small>Available since '+esc(date(v))+'</small>':''}
-   ${skip?'<small>Keep this tab open. Save your private link in More before you leave.</small>':''}
+   ${skip?'<small>Save your private organiser link in More so you can send the tree later.</small>':''}
    ${open()&&!v.immediate?'':'<small>'+esc(timing)+'</small>'}
    ${first?collectionActions(true,v)+btn('join','Write the first wish')+releaseButton(v):
      blocked?(open()?'':collectionActions(false,v,true)+releaseButton(v)):deliveryActions(v)}
@@ -282,7 +286,7 @@ export function manage(initial,k,{api,go,titleForTree,beginPractice,write,addOrn
   active=false
   form('Tree settings',`${groupLine(v)}<div id="ownerStatus" role="status"></div>
    ${row('Group name','editGroup',v.group?'Edit':'Add')}
-   ${row('Organiser link','copyOwner','Copy link')}
+   ${row('Organiser link','copyOwner','Copy link')}<small>${organiserHint(v)}</small>
    ${open()||v.community?'':row('Your wish','join','Write')}
    ${v.community?(v.gathering==='closed'?'<small>Signing closed permanently.</small>':row('Signing','toggleSigning',open()?'Resume':'Pause')+row('Close signing','stopSigning','Review')):row('Recipient link','giftMessage','Preview & share')}
    ${v.canReview?row('Wish approval','requireApproval',v.approvalRequired?'Turn off':'Turn on'):''}

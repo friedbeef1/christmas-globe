@@ -13,7 +13,7 @@ import {mountLid} from './lid.js'
 import {measure,identify} from './cover.cjs'
 import {nativeShare,openSheet,openWhatsApp,linkInfo,friendInvitation,invitationLink,local,base,form,groupLine,action,btn,primary,copy,share,esc,date,yearOf,wishesClosed,read,remember} from './cards.js'
 import {create} from './setup.js'
-import {manage,bindRecipientCopy,collectionActions,deliveryActions,bindRelease,bindOwnerReminder} from './organiser.js'
+import {organiserHint,manage,bindRecipientCopy,collectionActions,deliveryActions,bindRelease,bindOwnerReminder} from './organiser.js'
 import {offerReminder,reminderButton,recoverReminder} from './reminders.js'
 export {esc} from './cards.js'
 const $=id=>document.getElementById(id)
@@ -317,7 +317,7 @@ function receipt(v,edit,note,changed=false,join=null,owner=null){
   </div>`:''}
   ${owner?'':(invite?'':treeLink)+'<small>Save your private edit link to manage your wish later.</small>'}
   ${invite?'<details class="sourceInfo" id="manageWish"><summary>Manage my wish</summary>':''}
-  ${personal?'<small>Keep your organiser link private. Anyone with it can manage this tree.</small>':`<small>${closed||v.immediate||v.now>=v.when?'':'Reopen your invitation on Christmas Day to see if '+esc(v.name)+' left a thank-you. '}Keep your edit link private. Anyone with it can ${closed?'withdraw':'edit or withdraw'} your wish.</small>`}
+  ${personal?'<small>'+organiserHint(v)+' Anyone with this link can manage this tree.</small>':`<small>${closed||v.immediate||v.now>=v.when?'':'Reopen your invitation on Christmas Day to see if '+esc(v.name)+' left a thank-you. '}Keep your edit link private. Anyone with it can ${closed?'withdraw':'edit or withdraw'} your wish.</small>`}
   <div id="editStatus" role="status"></div>
   ${personal?btn('copyOwner','Copy my private organiser link','secondary','copy'):btn('copyEdit','Copy private edit link',owner&&closed?'primary':'secondary','copy')}
   <div class="wishActions">${owner?treeLink:""}${btn('editWish',closed?'Review my wish':'Edit wish')}
@@ -391,7 +391,7 @@ function receipt(v,edit,note,changed=false,join=null,owner=null){
   action('giftMessage',preview)
   action('copyOwner',()=>{
    $('recipientStatus')?.replaceChildren()
-   return copy(base+owner,'editStatus','Private organiser link copied. Keep it for yourself.','Private organiser link')
+   return copy(base+owner,'editStatus','Private organiser link copied. Save it in your notes to send the tree later.','Private organiser link')
   })
  }else action('copyEdit',async()=>{
   if($('inviteStatus'))$('inviteStatus').textContent=''
@@ -736,7 +736,7 @@ function privacy(){
  <h3>Problem reports</h3>
  <p>Opening the form sends nothing. When you select Send report, the text you enter goes to James’s private Little Lights inbox in Cloudflare. Authorised administrators can read it. A daily cleanup removes reports older than 30 days. Leave out private wishes, links and personal details. The form doesn’t attach screenshots or tree details. A random reference helps check delivery and prevent duplicates.</p>
  <h3>Copies and recovery</h3>
- <p>If you leave recovery on, this browser keeps up to ten private organiser shortcuts. Anyone using it can open them from Your trees. Forget removes a shortcut without deleting the tree. Clearing browser data loses these shortcuts. Keep your private link separately.</p><p>Your chosen sharing app receives the message and link you choose to share when you open it. Keep private links out of groups. Browser history, clipboard, chat copies and device backups can contain keys. Calendar shortcuts need the original browser. Earlier downloads may contain readable wishes. Keep them private.</p>
+ <p>If you leave recovery on, this browser keeps up to ten private organiser shortcuts. Anyone using it can open them from Your trees. Forget removes a shortcut without deleting the tree. Clearing browser data loses these shortcuts. Save your private organiser link separately so you can return to send the tree.</p><p>Your chosen sharing app receives the message and link you choose to share when you open it. Keep private links out of groups. Browser history, clipboard, chat copies and device backups can contain keys. Calendar shortcuts need the original browser. Earlier downloads may contain readable wishes. Keep them private.</p>
  <p>Keep the edit and organiser links safe. After claiming, save the recovery link privately. The claiming browser remembers access. If you lose it and the recovery link, we can’t restore your access. A sender can resend an unclaimed tree from their organiser link.</p>
  <p>We keep trees until the organiser deletes them. Writers can withdraw their wish through their edit link. The recipient can remove their shared thank-you. Removal from the tree cannot recall saved copies or instantly erase provider backups.</p>
  <details class="sourceInfo"><summary>Open source on GitHub · MIT</summary>

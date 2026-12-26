@@ -30,7 +30,7 @@ export async function create({api,go,key,rememberEdits,practiceData,beginPractic
  ${local?'<small>Local preview. Use sample names.</small>':''}
   ${personal?'':'<small id="personalReview">You can review and remove wishes even after opening. Friends see this before signing.</small><small id="confirmGroup"></small>'}
  <label class="usageChoice"><input type="checkbox" id="recoverTree" aria-describedby="recoveryInfo" checked><span>Remember this tree in this browser</span></label>
- <small id="recoveryInfo">Anyone using this browser can manage it. Turn off on shared devices. Keep your private organiser link as a backup.</small>
+ <small id="recoveryInfo">Anyone using this browser can manage it. Turn off on shared devices. Save your private organiser link so you can send the tree later.</small>
  ${primary('make','Create a tree')}
  ${personal?'':btn('inviteFirst','Invite friends first')}
  ${btn('practice',old?'Resume practice':'Try a practice tree')}
@@ -157,7 +157,7 @@ export async function create({api,go,key,rememberEdits,practiceData,beginPractic
     make.textContent='Checking your tree…'
     result=await api('create',data)
    }
-   if($('recoverTree')?.checked&&!saveTree(result.owner))alert('This browser can’t remember your tree. Save your private organiser link before leaving.')
+   if($('recoverTree')?.checked&&!saveTree(result.owner))alert('This browser can’t remember your tree. Save your private organiser link before leaving so you can send the tree later.')
    remember(pendingKey,null)
    recordAction('trees_created')
    if(together)recordAction('group_creations')

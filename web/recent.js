@@ -19,7 +19,7 @@ export function saveTree(key,remove=false){
 }
 export function showRecent(go){
  const $=id=>document.getElementById(id),list=recent()
- $('content').innerHTML='<h2 id="heading">Your trees</h2><small>Anyone using this browser can manage these trees. Forget removes a shortcut only. Save your private organiser link first.</small>'+
+ $('content').innerHTML='<h2 id="heading">Your trees</h2><small>Anyone using this browser can manage these trees. Forget removes a shortcut only. Save your private organiser link first so you can send the tree later.</small>'+
  list.map((r,i)=>'<div class="send">'+btn('resume'+i,'Open tree · '+new Date(r.time).toLocaleString(),'secondary')+btn('forget'+i,'Forget on this browser')+'</div>').join('')+
  '<small id="recentStatus" role="status"></small>'+btn('doneRecent','Back')
  const close=()=>$('sheet').close()
