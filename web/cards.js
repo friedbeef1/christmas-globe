@@ -109,6 +109,7 @@ export function friendInvitation(v,join){
  return (v.group?v.group+'\n\n':'')+friendGreeting(v)+'\n\n'+reassurance(v)+'\n'+invitationLink(join)
 }
 export function share(v,invite,trigger='passLink'){
+ const giving=trigger==='giveGroup'&&v?.community&&invite
  const spread=!v
  const practice=v?.practice,opened=v?.now>=v?.when
  // Describe only the wishes currently included. Never reveal the count or a signature.
@@ -117,12 +118,12 @@ export function share(v,invite,trigger='passLink'){
   included===1?'There’s a Christmas wish for you inside this snow globe.':
   'We’ve tucked our Christmas wishes for you inside this snow globe.'
  const contributor=invite&&trigger==='inviteFriends'
- const lines=contributor?friendGreeting(v):spread?'This is quite cute 🎄\nMake a tree of thank-yous with friends. Free, no sign-up.':v.community?groupMessage(v):invite?
+ const lines=contributor?friendGreeting(v):spread?'This is quite cute 🎄\nMake a tree of thank-yous with friends. Free, no sign-up.':giving?'Merry Christmas! 🎄 Unwrap our tree of thank-yous.\nAnyone with this link can read included wishes '+(v.sealed?'from '+date(v)+', unless the organiser opens it early.':'now.'):v.community?groupMessage(v):invite?
   'Hey! I’m making a little Christmas tree for '+v.name+' 🎄\nWhat’s one thing you’d love to thank '+v.name+' for? Even a sentence would mean a lot. ❤️\n'+invitationTiming(v)+approvalLine(v):
   'Hi '+v.name+',\nMerry Christmas! 🎄 '+greeting+'\n'+(practice||opened?'You can open it now.'+(included?' Tap a glowing ornament to read a wish.':''):'It opens at midnight on 25 Dec '+yearOf(v)+', '+zoneName(v)+' time.')+approvalLine(v)
  const sign=spread||contributor?'':(invite?'':'With love, ')+(v.sender||'your friend')
  // Forward only the site invitation. Gift, organiser and edit links stay separate.
- const link=spread?base+'create':!invite?recipientLink(v):
+ const link=giving?location.origin+'/?open#'+v.join:spread?base+'create':!invite?recipientLink(v):
   v.community&&wishesClosed(v)?base+v.join:invitationLink(v.join)
  const personal=!spread&&!invite&&!v.community
  const text=contributor?friendInvitation(v,v.join):spread?lines+'\n\n'+link:(!personal&&v.group?v.group+'\n\n':'')+lines+'\n\n'+sign+(personal&&v.group?'\n'+v.group:'')+'\n\n'+reassurance(v)+'\n'+link
@@ -132,25 +133,25 @@ export function share(v,invite,trigger='passLink'){
   nativeShare?'Choose WhatsApp or another app, then select '+(spread||invite?'a chat':v.name+'’s chat')+' and tap Send.':
   'Choose '+(spread||invite?'a chat':v.name+'’s chat')+' in WhatsApp. You can edit the message before sending.'
  const label=local?(spread?'Preview new tree':invite?'Preview invitation':'Preview wishes'):nativeShare?'Share…':'Open WhatsApp'
- $('content').innerHTML=`<div class="eyebrow">${spread?'Little Lights':invite?'For friends':'For '+esc(v.name)}</div>
- ${art(spread?'tree':invite?'letter':'parcel')}<h2 id="heading">${spread?'Share Little Lights':invite?'Invite friends':'Ready for '+esc(v.name)}</h2>
+ $('content').innerHTML=`<div class="eyebrow">${spread?'Little Lights':giving?'For the group':invite?'For friends':'For '+esc(v.name)}</div>
+ ${art(spread?'tree':invite&&!giving?'letter':'parcel')}<h2 id="heading">${spread?'Share Little Lights':giving?'Give the tree':invite?'Invite friends':'Ready for '+esc(v.name)}</h2>
  <div id="draft">${personal?'':groupLine(v)}<span style="white-space:pre-line">${esc(lines)}</span><div class="sign">${esc(sign)}</div>${personal?groupLine(v):''}
  ${spread||practice?"":"<small>"+reassurance(v)+"</small>"}
- ${practice?'':`<small>${icon('link')}${spread?'Opens a new tree. Your tree and wishes stay private.':(invite?'Invitation':'Private tree')+' link included'}</small>`}</div>
+ ${practice?'':`<small>${icon('link')}${spread?'Opens a new tree. Your tree and wishes stay private.':(giving?'Group tree':invite?'Invitation':'Private tree')+' link included'}</small>`}</div>
  ${!spread&&!invite&&!practice&&v.approvalRequired&&v.canReview?'<small>'+v.approvedCount+' approved · '+(v.count-v.approvedCount)+' pending. Only approved wishes will be included. '+(v.ongoing?'Edits need fresh approval.':'Claiming closes review.')+'</small>':''}
  ${!spread&&!invite&&!practice&&!included?'<small>No wishes yet. Without a wish, '+esc(v.name)+' will see a greeting only.</small>':''}
  <div class="send">${!spread&&!invite&&!practice?'<small>Send only to '+esc(v.name)+'. The first person to claim the tree can read the wishes.</small>':''}<small>${esc(hint)}</small><div id="copyStatus" role="status"></div>
- ${practice?'':primary(local?'previewShare':'whatsapp',label,local?'arrow':nativeShare?'share':'chat')+'<div class="copyChoices">'+btn('copyMessage',invite?'Copy invitation':'Copy message')+btn('copyLink','Copy link')+'</div>'}
+ ${practice?'':primary(local?'previewShare':'whatsapp',label,local?'arrow':nativeShare?'share':'chat')+'<div class="copyChoices">'+btn('copyMessage',invite&&!giving?'Copy invitation':'Copy message')+btn('copyLink','Copy link')+'</div>'}
  ${spread||practice?'':linkInfo(v)}
  </div>${btn('cancelShare','Back','quiet','back')}`
- openSheet(spread||contributor?trigger:invite?'inviteMessage':$('giftMessage')?'giftMessage':'more')
+ openSheet(giving||spread||contributor?trigger:invite?'inviteMessage':$('giftMessage')?'giftMessage':'more')
  $('cancelShare').onclick=()=>dlg.close()
  if(practice)return
  const editStatus=(spread||contributor)&&trigger==='passLink'&&$('editStatus')
  for(const onlyLink of [false,true])action(onlyLink?'copyLink':'copyMessage',async()=>{
   if(spread&&$('inviteStatus'))$('inviteStatus').textContent=''
-  const linkLabel=spread?'Website link':invite?'Invitation link':'Private tree link'
-  const copied=onlyLink?await copy(link,'copyStatus',linkLabel+' copied.',linkLabel):await copy(text,'copyStatus',(invite?'Invitation':'Message')+' copied with its link.',spread?'Website message':invite?'Invitation and link':'Christmas wishes and link')
+  const linkLabel=spread?'Website link':giving?'Group tree link':invite?'Invitation link':'Private tree link'
+  const copied=onlyLink?await copy(link,'copyStatus',linkLabel+' copied.',linkLabel):await copy(text,'copyStatus',(giving?'Group tree':invite?'Invitation':'Message')+' copied with its link.',spread?'Website message':invite&&!giving?'Invitation and link':'Christmas wishes and link')
   if(editStatus?.isConnected){
    // Manual copying has no reliable success signal. Clear stale instructions.
    editStatus.textContent=copied?(onlyLink?linkLabel:contributor?'Invitation':'Website message')+' copied. To keep your edit link, copy it again.':''

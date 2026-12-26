@@ -47,11 +47,11 @@ export async function groupPage(v,join,{api,go,edits,write,forget,start},saved){
  if(!closed)action('join',()=>compose())
  mine.forEach((edit,i)=>action('mine'+i,()=>compose(edit)))
  const trigger=$('viewTree')
- const show=()=>groupGlobe(v,join,api,trigger,{
-  saved,waiting,create:()=>$('sendGroup').click(),closed,paused:v.gathering==='paused',mine:mine.length,
+ const show=(wrapped=false)=>groupGlobe(v,join,api,trigger,{
+  wrapped,saved,waiting,create:()=>$('sendGroup').click(),closed,paused:v.gathering==='paused',mine:mine.length,
   invite:()=>$('inviteMessage').click(),write:()=>$('join').click(),
   remind:()=>$('remind').click()
  })
- action('viewTree',show)
- await show()
+ action('viewTree',()=>show())
+ await show(!saved&&new URLSearchParams(location.search).has('open'))
 }

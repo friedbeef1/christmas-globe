@@ -13,7 +13,7 @@ const executablePath=process.env.CHROME_BIN
  await p.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}})})
  const shot=async name=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+name+'.png'})}
  async function shake(){
-  await p.waitForTimeout(1150)
+  await p.bringToFront();await p.waitForFunction(()=>!document.hidden && !document.querySelector("dialog[open]"));await p.waitForTimeout(1600)
   await p.evaluate(async()=>{for(let x of [9,-9,9,-9]){
    const e=new Event('devicemotion');Object.defineProperty(e,'acceleration',{value:{x,y:0,z:0}})
    window.dispatchEvent(e);await new Promise(y=>setTimeout(y,110))
@@ -24,7 +24,7 @@ const executablePath=process.env.CHROME_BIN
   await p.goto(base);await show('#startTree');await p.evaluate(()=>document.fonts.ready)
   const failures=[]
   for(const [width,height] of [[320,568],[344,882],[390,844],[375,667],[360,340],[844,390],[750,840],[1366,840]]){
-   await p.setViewportSize({width,height});await p.waitForTimeout(130)
+   await p.setViewportSize({width,height});await p.waitForTimeout(550)
    await shot('home'+width)
    const byline=p.locator('#portal [role=contentinfo]')
    assert.equal(await byline.innerText(),'Created by James Yeang · An Any Inkling project')

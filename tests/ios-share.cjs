@@ -53,7 +53,7 @@ const url='https://globe.example/'
   await p.waitForSelector('#recipientStatus:not(:empty)')
   const direct=await p.evaluate(()=>window.copied)
   assert(direct.startsWith(url+'?open#')&&!direct.includes('\n')&&!direct.includes(new URL(p.url()).hash))
-  assert.equal(await p.innerText('#giftMessage'),'Send to Sam via WhatsApp')
+  assert.equal(await p.innerText('#giftMessage'),'Give the tree')
   assert(await p.evaluate(()=>!window.intent&&!window.shared))
   for(const width of [320,390,768,1280]){
    await p.setViewportSize({width,height:844})

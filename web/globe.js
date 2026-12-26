@@ -43,7 +43,7 @@ function start(g,first){
  name.classList.toggle('longName',who.length>8)
  $('title').querySelector('.eyebrow').textContent=preview?'Tree preview':g?(g.practice?'Practice tree':'Your Christmas keepsake'):'Sample tree'
  stage.setAttribute('aria-label','Christmas tree with glowing wishes'+(g&&!g.group?'':' · '+(g?.group||sampleGroup)))
- if(g?.community&&(g.community==='now'||g.sealed||preview.opened)){
+ if(g?.community&&(g.sealed||(!preview.actions.wrapped&&(g.community==='now'||preview.opened)))){
   main.classList.remove('wrapped','revealing')
   unwrapped=true;stage.inert=false;lastTouch=performance.now();dirty=true
   restart();centreView(true);status();startMusic();startMotion(false)
@@ -750,8 +750,8 @@ function keep(){
  $('makeAnother').onclick=sendOwn
 }
 function help(){
- const title=native?esc(window.globeBuild||'Little Lights QA'): 'Little Lights · Web · 231226 v4'
- const version=native?esc(window.globeVersion||'Android'): 'Build 2026122304'
+ const title=native?esc(window.globeBuild||'Little Lights QA'): 'Little Lights · Web · 251226 v1'
+ const version=native?esc(window.globeVersion||'Android'): 'Build 2026122501'
  const about='<div class="eyebrow">Help and settings</div><h2 id="heading" style="font-size:26px">'+title+'</h2><small>'+version+'</small><small class="creatorCredit">'+creatorCredit+'</small><div class="actions"><button class="primary" id="problem">Report a problem</button></div><p><strong>'+purpose+'</strong></p><small>Someone may still remember a kindness you’ve forgotten. Little Lights gives us a little nudge to tell each other what stayed with us.</small>'
  const credit='<section class="musicCredit"><strong>Christmas lo-fi</strong><small>Tap the music note to pause, keep playing when locked, or return to normal. Background playback depends on your browser.</small><small>Created with Google Flow Music · Loops all three</small>'+songs.map(([title],i)=>'<button type="button" data-track="'+i+'" aria-label="Play '+title+'">'+title+'</button>').join('')+'</section>'
  const wrapping=!$('wrap').hidden

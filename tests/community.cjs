@@ -119,7 +119,7 @@ const shot=async (p,id)=>{
   const checkOrder=async(page,view)=>{
    const ids=await page.locator('#portal button:visible').evaluateAll(nodes=>nodes.map(n=>n.id))
    if(await page.isVisible('.groupReceipt'))assert.equal(ids.shift(),'sendGroup')
-   const order=['inviteMessage',view,...(view==='join'?['anotherWish']:[]),...(scheduled?['remind']:[])]
+   const order=[...(view==='join'?['giveGroup']:[]),'inviteMessage',view,...(view==='join'?['anotherWish']:[]),...(scheduled?['remind']:[])]
    assert.deepEqual(ids.slice(0,order.length),order)
    assert.equal(ids.includes('remind'),scheduled)
    if(scheduled)assert.equal(await page.innerText('#remind'),'Remind me on Christmas Day')
@@ -160,6 +160,15 @@ const shot=async (p,id)=>{
   const link=await p.evaluate(()=>window.copied.split('\n').at(-1))
   assert(link.startsWith(url+'?invite#s')&&link!==p.url())
   await p.tap('#cancelShare')
+  await p.tap('#giveGroup');await p.tap('#copyLink')
+  const wrapped=await p.evaluate(()=>window.copied)
+  assert.equal(wrapped,link.replace('?invite#','?open#'))
+  await p.tap('#cancelShare')
+  const target=await page(390,844)
+  await target.goto(wrapped)
+  if(!scheduled){await unwrapSteps(target);await target.reload();await unwrapSteps(target)}
+  else {await show(target,'#album');assert.equal(await target.isVisible('#unseal'),false)}
+  await target.close()
   assert.throws(()=>call('renameGroup',{key:g.invite,group:'Other',previousGroup:g.group_name}),{status:404})
   assert.throws(()=>call('renameGroup',{key:g.owner,group:'   ',previousGroup:g.group_name}),{status:400})
   const editGroup=async()=>{await p.tap('#more');await p.tap('#editGroup');await show(p,'#group')}

@@ -36,13 +36,16 @@ export function bindRecipientCopy(load){
 
 // Personal receipts and signed group trees share the same delivery choices.
 export function collectionActions(first=false,v={},blocked=false){
+ const ready=!first&&!blocked
+ const give=ready?primary('giftMessage','Give the tree','tree'):''
+ const invite=btn('inviteMessage',first?'Invite friends':'Invite more friends',ready?'secondary':'primary','chat')
  const another=first?'':btn('anotherWish','Add another wish','secondary','tree')
- return '<div class="groupActions">'+primary('inviteMessage',first?'Invite friends':'Invite more friends','chat')+another+(v.ongoing&&v.now>=v.when?(first||blocked?'':btn('giftMessage','Send to '+v.name+' via WhatsApp','secondary','chat')+btn('copyRecipient','Copy link','secondary','copy')):reminderButton(true))+'</div>'
+ const now=v.ongoing&&v.now>=v.when
+ return '<div class="groupActions">'+give+(ready&&now?btn('copyRecipient','Copy link','secondary','copy'):'')+invite+another+(now?'':reminderButton(true))+'</div>'
 }
 export function deliveryActions(v){
- if(wishesClosed(v))return primary('giftMessage','Share with '+v.name,'chat')
- if(v.ongoing&&v.now>=v.when)return collectionActions(false,v)+'<div id="recipientStatus" role="status"></div>'
- return collectionActions(false,v)+btn('giftMessage',(v.immediate?'Share with ':'Share early with ')+v.name)+releaseButton(v)
+ if(wishesClosed(v))return primary('giftMessage','Give the tree','tree')
+ return collectionActions(false,v)+(v.ongoing&&v.now>=v.when?'<div id="recipientStatus" role="status"></div>':releaseButton(v))
 }
 function releaseButton(v){
  return v.sealed||!v.community&&v.moderated&&v.now<v.when?btn('releaseTree','Open early instead'):''
@@ -196,7 +199,7 @@ export function manage(initial,k,{api,go,titleForTree,beginPractice,write,addOrn
    form(v.name,`<p id="total">${esc(caption)}</p>
     <small>${esc(timing)} ${open()?(v.gathering==='paused'?'Signing paused.':'Signing closed.'):'Anyone can forward the link.'}</small>
     ${skip?'<small>Save your private organiser link in More.</small>':''}
-    <div class="groupActions">${first?primary('join','Write the first wish','tree'):primary('inviteMessage',open()?'Share the tree':'Invite more friends','chat')+
+    <div class="groupActions">${first?primary('join','Write the first wish','tree'):primary('giveGroup','Give the tree','tree')+btn('inviteMessage',open()?'Share the tree':'Invite more friends','secondary','chat')+
      btn('join',open()?'View group tree':'View the tree','secondary','tree')}
     ${!first&&!open()?btn('anotherWish','Add another wish','secondary','tree'):''}
     ${v.sealed?reminderButton(true):''}</div>${releaseButton(v)}
@@ -204,7 +207,10 @@ export function manage(initial,k,{api,go,titleForTree,beginPractice,write,addOrn
 `,'Your group tree',v.count?'filled':'tree','hero hub')
    document.querySelector('header .tools').insertAdjacentHTML('afterbegin',btn('more','More','circle'))
    action('more',settings)
-   if(!first)action('inviteMessage',async()=>share(await api('view',{key:k}),true))
+   if(!first){
+    action('giveGroup',async()=>share(await api('view',{key:k}),true,'giveGroup'))
+    action('inviteMessage',async()=>share(await api('view',{key:k}),true))
+   }
    bindRelease(v,k,api)
    if(v.sealed)bindOwnerReminder(v,k,api)
    if($('anotherWish'))action('anotherWish',()=>{active=false;addOrnament(v,k)})
